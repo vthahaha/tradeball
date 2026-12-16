@@ -138,7 +138,7 @@ const HARD_GOODBYES: InsertCard[] = [
   note: "Thanks for the memories",
 }));
 
-// 3. Golden Boy: U-23 breakout seasons
+// 3. Golden Boy: breakout seasons by players 22 or under
 const GOLDEN_BOY: InsertCard[] = [
   { id: "GB1", player: "5104157" }, // Victor Wembanyama
   { id: "GB2", player: "5041939" }, // Cooper Flagg

@@ -156,13 +156,14 @@ export function Card({
   const { style, insert, isDuo, setName } = useLook(card);
   // Base and rookie cards show the ESPN headshot (Champions League cards: UEFA's squad photo;
   // NFL cards: ESPN's NFL cut-out, carried in `photo`).
-  // Inserts show their splash art once one is chosen (insert-art.ts); until then the set's
-  // scene carries the card with the initials. New Blood always uses the ESPN headshot.
+  // Inserts show their splash art once one is chosen (insert-art.ts); until then the player's
+  // cut-out stands in, and only a player with no photo at all (a legend) falls back to initials.
+  // New Blood always uses the ESPN headshot.
   const headshot = isDuo ? undefined : (p1.photo ?? (p1.espnId ? headshotUrl(p1.espnId) : undefined));
   const imgSrc = insert
     ? card.type === "newblood"
       ? headshot
-      : (small && card.artThumb) || card.art
+      : (small && card.artThumb) || card.art || headshot
     : headshot;
   const showImg = !!imgSrc && !imgFailed;
   const name = isDuo ? `${lastName(p1.name)} & ${lastName(p2.name)}` : p1.name;
@@ -222,7 +223,7 @@ export function Card({
         ) : (
           <div className="tb-base">
             <div className="tb-base__photo">
-              <div className="tb-base__band" aria-hidden />
+              <div className="tb-base__prizm" aria-hidden />
               {showImg ? (
                 // eslint-disable-next-line @next/next/no-img-element -- ESPN cut-outs / UEFA squad photos, hotlinked on purpose
                 <img
@@ -242,15 +243,23 @@ export function Card({
                 <b>{card.ovr}</b>
                 <span>{isDuo ? "Duo" : p1.pos}</span>
               </div>
+              <div className="tb-base__bug" aria-hidden>
+                G7
+              </div>
               {(card.type === "rookie" || card.rookie) && (
                 <div className="tb-base__rc" title="Rookie card">
                   RC
                 </div>
               )}
             </div>
+            {/* the nameplate: a slanted banner over the foot of the photo, the team's logo on a
+                medallion at its end, the small print on a team-colour strip beneath */}
             <div className="tb-base__plate">
-              <b style={{ fontSize: `${nameSize(name, 0.74)}cqw` }}>{name}</b>
-              <span>
+              <div className="tb-base__banner">
+                <b style={{ fontSize: `${nameSize(name, 0.96)}cqw` }}>{name}</b>
+                <TeamMedal team={card.team} sport={card.sport} className="tb-base__logo" />
+              </div>
+              <span className="tb-base__strip">
                 <em>{card.team}</em>
                 <i>{baseMeta(card)}</i>
                 <SerialLine
@@ -259,6 +268,7 @@ export function Card({
                   supply={supply}
                   grade={grade}
                 />
+                <u>{cardNo(card)}</u>
               </span>
             </div>
           </div>
@@ -272,11 +282,11 @@ export function Card({
 
 // ── back: the Gate 7 mark and the team's logo; each insert set prints its own back ──
 
-function TeamMedal({ team, sport }: { team: string; sport: CardView["sport"] }) {
+function TeamMedal({ team, sport, className = "tb-rev__medal" }: { team: string; sport: CardView["sport"]; className?: string }) {
   const [failed, setFailed] = useState(false);
   const src = teamLogo(team, sport);
   return (
-    <span className="tb-rev__medal">
+    <span className={className}>
       {src && !failed ? (
         // eslint-disable-next-line @next/next/no-img-element -- ESPN team logo, hotlinked like the headshots
         <img
@@ -303,6 +313,25 @@ function careerStripes(teams: string[]) {
   const stops = colors.map((c, i) => `${c} ${(i * w).toFixed(2)}% ${((i + 1) * w).toFixed(2)}%`).join(", ");
   // a dark band across the middle so the mark and the medal read over any colours
   return `linear-gradient(180deg, transparent 20%, #000000b3 30%, #000000b3 70%, transparent 80%), linear-gradient(115deg, ${stops})`;
+}
+
+/** The bio rows on the back: team, then where the player is from (or the draft), and the year. */
+function backBio(card: CardView): [string, string][] {
+  const [p1, p2] = card.players;
+  const rows: [string, string][] = [["Team", card.team2 ? `${card.team} · ${card.team2}` : card.team]];
+  if (p2) rows.push(["Pair", `${p1.name} · ${p2.name}`]);
+  else {
+    if (p1.pick) rows.push(["Draft", `Pick ${p1.pick}`]);
+    if (p1.college) rows.push(["College", p1.college]);
+    else if (p1.nation) rows.push(["Nation", p1.nation]);
+  }
+  if (card.kicker) rows.push(["Moment", card.kicker]);
+  return rows.slice(0, 4);
+}
+
+/** The line at the foot of the bio box: the card's own title or note. */
+function backLine(card: CardView) {
+  return card.title ?? card.note ?? card.meta ?? null;
 }
 
 export function CardReverse({
@@ -339,19 +368,38 @@ export function CardReverse({
               <i />
             </div>
           )}
-          <div className="tb-rev__mark" aria-hidden>
-            G7
-          </div>
-          {teams.length > 0 && (
-            <div
-              className={`tb-rev__logos ${teams.length > 1 ? "is-pair" : ""}`}
-            >
+          {/* a real card back: the player's header, then a printed box with the bio */}
+          <div className="tb-rev__head">
+            <div className={`tb-rev__logos ${teams.length > 1 ? "is-pair" : ""}`}>
               {teams.map((t) => (
                 <TeamMedal key={t} team={t} sport={card.sport} />
               ))}
             </div>
-          )}
+            <div className="tb-rev__who">
+              <b style={{ fontSize: `${nameSize(name, 0.62)}cqw` }}>{name}</b>
+              <span>{p2 ? "Rivals" : [p1.pos, p1.jersey && `#${p1.jersey}`].filter(Boolean).join(" · ")}</span>
+            </div>
+            <i className="tb-rev__no">{cardNo(card)}</i>
+          </div>
+          <div className="tb-rev__box">
+            <dl className="tb-rev__bio">
+              {backBio(card).map(([k, v]) => (
+                <div key={k}>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+            </dl>
+            {backLine(card) && <p className="tb-rev__line">{backLine(card)}</p>}
+          </div>
+          <div className="tb-rev__rating">
+            <b>{card.ovr}</b>
+            <span>Overall</span>
+          </div>
           <div className="tb-rev__foot">
+            <span className="tb-rev__brand" aria-hidden>
+              G7
+            </span>
             <span>{setName ?? setLabel(card.type)}</span>
             <SerialLine
               finish={finish}
@@ -359,7 +407,6 @@ export function CardReverse({
               supply={supply}
               grade={grade}
             />
-            <span>{cardNo(card)}</span>
           </div>
         </div>
       </div>

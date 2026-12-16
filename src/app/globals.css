@@ -388,10 +388,20 @@ select {
   font-family: var(--font-display), sans-serif;
   font-weight: 900;
   font-stretch: 72%;
-  font-size: 30cqw;
+  font-size: 26cqw;
   line-height: 1;
+  letter-spacing: 0.02em;
   color: var(--t1-ink, #fff);
-  opacity: 0.85;
+  /* an engraved monogram, not a placeholder: outlined in the set's ink, filled faintly */
+  -webkit-text-fill-color: color-mix(in oklab, currentColor 14%, transparent);
+  -webkit-text-stroke: 0.5cqw currentColor;
+  opacity: 0.9;
+}
+/* every art window gets a printed keyline where it meets the parallel border */
+.tb-ins,
+.tb-base {
+  outline: 0.35cqw solid #00000066;
+  outline-offset: -0.35cqw;
 }
 .tb-card__seticon {
   flex: none;
@@ -434,157 +444,309 @@ select {
   color: var(--ink);
 }
 
-/* ── base set: white stock, the player on the team colour with one angled band of the
-   second colour, OVR set straight on the photo, the name in black on the white ── */
+/* ── card print: every card sets its own type. Names and set marks in a slanted condensed
+   grotesk, the small print in a semi-condensed, ratings and card numbers in varsity block
+   numerals. Re-pointing the two family variables here moves every set over at once. ── */
+.tb-card {
+  --font-display: var(--font-card-name), "Arial Narrow", sans-serif;
+  --font-body: var(--font-card-small), "Arial Narrow", sans-serif;
+  --font-num: var(--font-card-num), Georgia, serif;
+  /* the foil a name is stamped in: the rarity's metal */
+  --foil: linear-gradient(100deg, #f4f1e8 0%, #c9c3b2 35%, #fffdf6 52%, #b4ad99 70%, #ece7d8 100%);
+}
+.tb-card[data-rarity="uncommon"] { --foil: linear-gradient(100deg, #f5f8fb, #a7b1bd 35%, #ffffff 52%, #8e98a6 70%, #e8edf2); }
+.tb-card[data-rarity="rare"] { --foil: linear-gradient(100deg, #d9e7ff, #7fa9ff 35%, #f2f7ff 52%, #4f7fe0 70%, #bcd3ff); }
+.tb-card[data-rarity="epic"] { --foil: linear-gradient(100deg, #efe6ff, #b596ff 35%, #fbf7ff 52%, #8e66f0 70%, #dccbff); }
+.tb-card[data-rarity="legendary"] { --foil: linear-gradient(100deg, #fff4cf, #e2b23a 35%, #fffbe8 52%, #b9850f 70%, #f6dc8a); }
+.tb-card[data-rarity="mythic"] { --foil: linear-gradient(100deg, #ffd1f1, #9fe0ff 30%, #f4ffd1 50%, #ffe7a0 70%, #ffc0e8); }
+.tb-card[data-rarity="grail"] { --foil: linear-gradient(100deg, #d4fff1, #7cf2cf 35%, #f2fffb 52%, #9fd8ff 70%, #c9fff0); }
+
+/* names are slanted, as stamped; the sets that letter by hand, carve or engrave keep theirs */
+.tb-card .tb-ins__name,
+.tb-card .tb-base__banner > b,
+.tb-card .tb-ins__set {
+  font-style: italic;
+  letter-spacing: 0.01em;
+}
+.tb-card .tb-ins--fortress .tb-ins__name,
+.tb-card .tb-ins--passports .tb-ins__name,
+.tb-card .tb-ins--emperors .tb-ins__name,
+.tb-card .tb-ins--founders .tb-ins__name {
+  font-style: normal;
+}
+/* insert names stamped in the rarity's foil, as a parallel's name is. :where() keeps this at
+   the weight of a plain set rule, so a set that colours its own name (Cult Classic, Lunar New
+   Year, Supervillains...) still wins; the sets that print the name on a pale bar or shadow it
+   are left out. */
+.tb-card :where(.tb-ins:not(.tb-ins--light, .tb-ins--shadow, .tb-ins--iconic, .tb-ins--trio, .tb-ins--horsemen, .tb-ins--sparkplug, .tb-ins--goodbyes)) .tb-ins__name {
+  background: var(--foil);
+  background-size: 200% 100%;
+  background-position: var(--gx, 50%) 0;
+  transition: background-position 0.25s;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0.25cqw 0 #000000b3) drop-shadow(0 0.4cqw 0.8cqw #0007);
+}
+/* ratings in tall, heavy athletic numerals (Big Shoulders 800) */
+.tb-card .tb-base__ovr b,
+.tb-card .tb-ins__ovr b,
+.tb-card .tb-ins__shield b,
+.tb-card .tb-ins__spbattery b,
+.tb-card .tb-ins__vlseal b,
+.tb-card .tb-ins__cecoin b,
+.tb-card .tb-ins__cxball b,
+.tb-card .tb-ins__tcrate,
+.tb-card .tb-ins__rvhead b {
+  font-family: var(--font-num);
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+.tb-card .tb-ins__ovr b { font-size: 11.5cqw; line-height: 0.9; }
+/* the small print reads as printed, not shouted: lighter, tighter tracking */
+.tb-card .tb-ins__fine,
+.tb-card .tb-ins__line,
+.tb-card .tb-ins__set span,
+.tb-card .tb-ins__ovr span,
+.tb-card .tb-ins__ovr small {
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+/* ── base set: a modern chrome base card. The photo fills the card on the team colour, cut by a
+   slab of the second colour and fine prizm lines; a thin white border inside the parallel; the
+   rating top left, the G7 brand bug top right; the name stamped in the rarity's foil on a slanted
+   black banner with the team's logo on a medallion at its end, the small print on a strip below. ── */
 .tb-card:not([data-insert]):not(.is-reverse):not(.is-facedown) .tb-card__frame {
   grid-template-rows: minmax(0, 1fr);
-  padding: 3.6cqw;
+  padding: 3.2cqw;
 }
 .tb-base {
-  display: grid;
-  min-height: 0;
-  grid-template-rows: minmax(0, 1fr) auto;
-  overflow: hidden;
-  border-radius: 1cqw;
-  background: #fbfaf6;
-}
-.tb-base__photo {
   position: relative;
   min-height: 0;
   overflow: hidden;
   isolation: isolate;
+  border-radius: 1.2cqw;
+  background: var(--t1);
+}
+/* the classic thin white border, just inside the parallel */
+.tb-base::after {
+  content: "";
+  position: absolute;
+  inset: 1.8cqw;
+  z-index: 3;
+  border: 0.55cqw solid #ffffffd9;
+  border-radius: 0.5cqw;
+  box-shadow: 0 0 0 0.25cqw #0000002e, inset 0 0 0 0.25cqw #0000002e;
+  pointer-events: none;
+}
+.tb-base__photo {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
   background:
-    radial-gradient(120% 80% at 30% 15%, #ffffff1f, transparent 60%),
+    radial-gradient(110% 70% at 30% 18%, #ffffff2e, transparent 60%),
+    linear-gradient(180deg, transparent 55%, #0000004d),
     var(--t1);
 }
-.tb-base__band {
+/* the second colour as a slab from the top right, the prizm's fine diagonal lines over both */
+.tb-base__prizm {
   position: absolute;
-  right: -10%;
-  bottom: 12%;
-  left: -10%;
+  inset: 0;
   z-index: 0;
-  height: 28%;
-  background: var(--t2);
-  transform: skewY(-12deg);
+  background:
+    repeating-linear-gradient(118deg, #ffffff17 0 0.35cqw, transparent 0.35cqw 2.4cqw),
+    linear-gradient(118deg, transparent 0 52%, var(--t2) 52% 70%, transparent 70%);
+  opacity: 0.9;
+}
+.tb-card__face-img {
+  position: absolute;
+  bottom: 22cqw;
+  left: -6%;
+  z-index: 1;
+  width: 112%;
+  height: 84%;
+  object-fit: cover;
+  object-position: 50% 100%;
+  pointer-events: none;
+  filter: drop-shadow(0 1.2cqw 1.6cqw #00000066);
 }
 .tb-base__ovr {
   position: absolute;
-  top: 3cqw;
-  left: 3.4cqw;
-  z-index: 2;
+  top: 4.6cqw;
+  left: 5cqw;
+  z-index: 4;
   color: #fff;
-  text-shadow: 0 0.4cqw 1.2cqw #0009;
+  text-align: center;
+  filter: drop-shadow(0 0.4cqw 0.8cqw #0009);
 }
 .tb-base__ovr b {
   display: block;
-  font-family: var(--font-display), sans-serif;
-  font-weight: 900;
-  font-stretch: 72%;
-  font-size: 11cqw;
-  line-height: 0.85;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
+  font-size: 15cqw;
+  line-height: 0.9;
 }
 .tb-base__ovr span {
   display: block;
-  margin-top: 0.6cqw;
+  margin-top: 0.4cqw;
+  padding: 0.3cqw 1cqw;
+  border-radius: 0.5cqw;
+  background: #000000a6;
   font-family: var(--font-body), sans-serif;
-  font-stretch: 85%;
-  font-weight: 800;
-  font-size: 2.8cqw;
-  letter-spacing: 0.16em;
+  font-weight: 700;
+  font-size: 2.6cqw;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
+/* the brand bug: a small foil G7 roundel, as a maker's logo sits on every card */
+.tb-base__bug {
+  position: absolute;
+  top: 4.6cqw;
+  right: 5cqw;
+  z-index: 4;
+  display: grid;
+  width: 9.4cqw;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--foil);
+  box-shadow: 0 0.5cqw 1cqw #0008, inset 0 0 0 0.4cqw #00000040;
+  color: #14141c;
+  font-family: var(--font-num);
+  font-size: 3.6cqw;
+  letter-spacing: -0.04em;
+}
+/* the rookie card shield */
 .tb-base__rc {
   position: absolute;
-  top: 3cqw;
-  right: 3cqw;
-  z-index: 2;
-  padding: 0.6cqw 1.6cqw;
-  border-radius: 0.6cqw;
+  top: 15.6cqw;
+  right: 5.6cqw;
+  z-index: 4;
+  display: grid;
+  width: 8.2cqw;
+  height: 9.4cqw;
+  place-items: center;
+  padding-bottom: 1.2cqw;
   background: #fff;
-  color: var(--ink);
-  font-family: var(--font-display), sans-serif;
-  font-weight: 900;
-  font-stretch: 78%;
-  font-size: 4cqw;
-  letter-spacing: 0.04em;
+  color: #c62828;
+  clip-path: polygon(0 0, 100% 0, 100% 62%, 50% 100%, 0 62%);
+  font-family: var(--font-num);
+  font-size: 3.6cqw;
+  filter: drop-shadow(0 0.4cqw 0.6cqw #0008);
 }
 .tb-base__plate {
-  padding: 2.6cqw 3cqw 2.8cqw;
-  border-top: 0.8cqw solid var(--t1);
-  background: #fbfaf6;
-  color: #111;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 4;
+  padding: 0 4cqw 4.4cqw;
 }
-.tb-base__plate > b {
+.tb-base__banner {
+  position: relative;
+  display: flex;
+  min-height: 15cqw;
+  align-items: center;
+  margin-right: 11cqw;
+  padding: 1.8cqw 9cqw 1.8cqw 3.4cqw;
+  border-left: 1.4cqw solid var(--t2);
+  background: linear-gradient(180deg, #1b1d26, #08090d);
+  box-shadow: 0 1cqw 1.8cqw #0009, inset 0 0.35cqw 0 #ffffff26;
+  transform: skewX(-10deg);
+}
+.tb-base__banner > b {
   display: block;
-  font-family: var(--font-display), sans-serif;
-  font-weight: 900;
-  font-stretch: 66%;
-  line-height: 0.92;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  line-height: 0.9;
   text-transform: uppercase;
   text-wrap: balance;
+  transform: skewX(10deg);
+  background: var(--foil);
+  background-size: 200% 100%;
+  background-position: var(--gx, 50%) 0;
+  transition: background-position 0.25s;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0.2cqw 0 #000);
 }
-.tb-base__plate > span {
+.tb-base__logo {
+  position: absolute;
+  top: 50%;
+  right: -11cqw;
+  display: grid;
+  width: 17cqw;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0.8cqw 1.4cqw #0009, inset 0 0 0 0.6cqw var(--t1), inset 0 0 0 1cqw #fff;
+  transform: translateY(-50%) skewX(10deg);
+}
+.tb-base__logo img {
+  width: 66%;
+  height: 66%;
+  object-fit: contain;
+}
+.tb-base__logo b {
+  font-family: var(--font-num);
+  font-size: 4cqw;
+  color: var(--ink);
+}
+.tb-base__strip {
   display: flex;
   min-width: 0;
   align-items: center;
-  gap: 1.6cqw;
-  margin-top: 1.2cqw;
-}
-.tb-base__plate em {
-  flex: none;
+  gap: 1.4cqw;
+  width: max-content;
+  max-width: 78cqw;
+  margin: 0 0 0 2.4cqw;
+  padding: 0.9cqw 2.2cqw;
+  background: var(--t1);
+  color: var(--t1-ink);
+  box-shadow: 0 0.6cqw 1cqw #0007;
+  transform: skewX(-10deg);
   font-family: var(--font-body), sans-serif;
-  font-style: normal;
-  font-stretch: 85%;
-  font-weight: 800;
-  font-size: 2.7cqw;
-  letter-spacing: 0.14em;
+  font-weight: 600;
+  font-size: 2.5cqw;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: color-mix(in oklab, var(--t1) 85%, #000);
 }
-.tb-base__plate i {
+.tb-base__strip > * { transform: skewX(10deg); }
+.tb-base__strip em { flex: none; font-style: normal; font-weight: 700; }
+.tb-base__strip i {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-body), sans-serif;
   font-style: normal;
-  font-weight: 600;
-  font-size: 2.6cqw;
-  color: #6b6f78;
+  opacity: 0.8;
 }
-.tb-base__plate .tb-card__serial b { color: #8a5f00; }
+.tb-base__strip u {
+  flex: none;
+  text-decoration: none;
+  font-family: var(--font-num);
+  font-size: 2.3cqw;
+  opacity: 0.85;
+}
+.tb-base__strip .tb-card__serial { margin-left: 0; }
 
 /* Champions League base cards: UEFA's squad photo is an opaque square on white, so the photo
-   sits on white stock and the team colours come in as a sash across the shirt, over the photo
-   (never over the face). The OVR is printed in ink on the white. */
-.tb-card[data-sport="soccer"] .tb-base__photo {
-  background: #fff;
-}
+   fills the card above the banner and the rating sits in ink on the white */
+.tb-card[data-sport="soccer"] .tb-base__photo { background: #fff; }
+.tb-card[data-sport="soccer"] .tb-base__prizm { opacity: 0; }
 .tb-card[data-sport="soccer"] .tb-card__face-img {
+  inset: 0;
   left: 0;
   width: 100%;
   height: 100%;
-  object-position: 50% 18%;
+  object-position: 50% 14%;
   filter: none;
 }
-.tb-card[data-sport="soccer"] .tb-base__band {
-  bottom: -9%;
-  z-index: 2;
-  height: 21%;
-  background: linear-gradient(180deg, var(--t2) 0 22%, var(--t1) 22%);
-  box-shadow: 0 -0.4cqw 0 #00000014;
-}
 .tb-card[data-sport="soccer"] .tb-card__mono { color: var(--t1-text); }
-.tb-card[data-sport="soccer"] .tb-base__ovr {
-  color: var(--ink);
-  text-shadow: none;
-}
-.tb-card[data-sport="soccer"] .tb-base__plate {
-  border-top-color: var(--t2);
-}
-.tb-card[data-sport="soccer"] .tb-base__plate em { color: var(--t1-text); }
+.tb-card[data-sport="soccer"] .tb-base__ovr { color: var(--ink); filter: none; }
 
 /* ── insert sets: one photo or print technique each, the set's name set as type.
    The parallel border stays, thinner. ── */
@@ -728,38 +890,133 @@ select {
 .tb-ins--newblood .tb-ins__line s { text-decoration-color: var(--stamp); text-decoration-thickness: 0.35cqw; }
 .tb-ins--newblood .tb-ins__line b { color: #fff; }
 
-/* Golden Boy: two inks; black stock, the photo as a gold duotone, gold type */
-.tb-ins--goldenboy { background: #0c0b08; color: #e2b64f; }
-.tb-ins--goldenboy .tb-ins__photo { inset: 14cqw 6cqw 30cqw; background: #2a2010; }
+/* Golden Boy: a breakout season at 22 or under. The cut-out player under a gold spotlight in a dark
+   arena of the team's colour, a fine gold foil frame, a small gold seal for the rating, a U-22 tag,
+   the set's name in a gold brush script across the foot, and a black nameplate. */
+.tb-ins--goldenboy { background: #0c0b08; color: #fff; }
+/* the arena: the team's colour taken down to night, a warm spotlight behind the player, faint rays
+   from it, and out-of-focus lights in the stands */
+.tb-ins--goldenboy .tb-ins__photo {
+  inset: 0;
+  background:
+    radial-gradient(1.6cqw 1.6cqw at 14% 12%, #ffd77a59, transparent),
+    radial-gradient(2.4cqw 2.4cqw at 30% 6%, #ffd77a40, transparent),
+    radial-gradient(1.2cqw 1.2cqw at 72% 9%, #fff1c44d, transparent),
+    radial-gradient(2cqw 2cqw at 88% 22%, #ffd77a38, transparent),
+    radial-gradient(1.4cqw 1.4cqw at 8% 34%, #fff1c433, transparent),
+    radial-gradient(55% 40% at 50% 36%, #ffd77a47, transparent 72%),
+    repeating-conic-gradient(from 0deg at 50% 36%, #ffe6a00f 0 3deg, transparent 3deg 9deg),
+    radial-gradient(120% 90% at 50% 30%, color-mix(in oklab, var(--t1) 55%, #0c0b08), #0c0b08 78%);
+}
+.tb-ins--goldenboy .tb-card__mono { color: #ffe9a0; }
+/* dusk over the lower half so the script reads on any photo */
 .tb-ins--goldenboy .tb-ins__photo::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: #d9a62a;
-  mix-blend-mode: multiply;
+  background: linear-gradient(180deg, transparent 50%, #0c0b0899 68%, #0c0b08eb 86%);
+  pointer-events: none;
 }
-.tb-ins--goldenboy .tb-card__splash { filter: grayscale(1) contrast(1.2) brightness(1.15); }
-.tb-ins--goldenboy .tb-card__mono { color: #fff3c4; }
-.tb-ins--goldenboy .tb-ins__set {
-  top: 5cqw;
+/* the frame: a fine band of gold foil with a sheen that runs with the tilt */
+.tb-ins__gbframe {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  padding: 1.6cqw;
+  background: linear-gradient(115deg, #a8700e, #ffe7a3 calc(var(--gx, 50%) - 12%), #fff6d6 var(--gx, 50%), #e0a83a calc(var(--gx, 50%) + 14%), #8a5a0a);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+.tb-ins__gbu22 {
+  position: absolute;
+  top: 5.6cqw;
+  left: 5.6cqw;
+  z-index: 5;
+  padding: 0.8cqw 1.4cqw 0.6cqw;
+  border: 0.3cqw solid #e8b94a;
+  border-radius: 0.6cqw;
+  background: #0c0b08b3;
+  color: #f4d27a;
+  font-family: var(--font-gb-block), sans-serif;
+  font-size: 3cqw;
+  line-height: 1;
+}
+/* the rating on a small gold seal, as award and rookie cards stamp it */
+.tb-ins__gbseal {
+  position: absolute;
+  top: 4.4cqw;
+  right: 4.4cqw;
+  z-index: 5;
+  display: grid;
+  width: 19cqw;
+  aspect-ratio: 1;
+  place-items: center;
+  background:
+    radial-gradient(circle at 38% 32%, #fff3c8, transparent 46%),
+    linear-gradient(160deg, #f1cf74, #b88324);
+  clip-path: polygon(50% 0%, 61% 8%, 75% 6.7%, 80% 20%, 93.3% 25%, 92% 39%, 100% 50%, 92% 61%, 93.3% 75%, 80% 80%, 75% 93.3%, 61% 92%, 50% 100%, 39% 92%, 25% 93.3%, 20% 80%, 6.7% 75%, 8% 61%, 0% 50%, 8% 39%, 6.7% 25%, 20% 20%, 25% 6.7%, 39% 8%);
+  filter: drop-shadow(0 0.5cqw 0.8cqw #0008);
+}
+.tb-ins--goldenboy .tb-ins__ovr {
+  position: static;
+  color: #2a1a02;
+  text-align: center;
+  text-shadow: none;
+}
+.tb-ins--goldenboy .tb-ins__ovr b { font-size: 8.4cqw; }
+.tb-ins--goldenboy .tb-ins__ovr span { margin-top: -0.2cqw; font-size: 1.9cqw; }
+.tb-ins__gbmark {
+  position: absolute;
+  right: 6cqw;
+  bottom: 18.4cqw;
   left: 6cqw;
-  padding-bottom: 1.2cqw;
-  border-bottom: 0.35cqw solid currentColor;
-  font-family: var(--font-engrave), serif;
-  font-style: italic;
-  font-weight: 700;
-  font-size: 5.6cqw;
-  letter-spacing: 0.01em;
-  color: #e2b64f;
+  z-index: 4;
+  display: grid;
+  justify-items: start;
+  transform: rotate(-4deg);
+  transform-origin: left bottom;
 }
-.tb-ins--goldenboy .tb-ins__ovr { top: 4cqw; right: 6cqw; text-shadow: none; }
-.tb-ins--goldenboy .tb-ins__foot { padding: 0 6cqw 5cqw; }
-.tb-ins--goldenboy .tb-ins__line { color: #a88a45; }
+.tb-ins__gbmark small {
+  margin: 0 0 0.4cqw 0.6cqw;
+  font-family: var(--font-body), sans-serif;
+  font-weight: 700;
+  font-size: 2.3cqw;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #e8c46a;
+}
+.tb-ins__gbmark b {
+  font-family: var(--font-gb-script), cursive;
+  font-weight: 400;
+  font-size: 13.6cqw;
+  line-height: 1.05;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #fbe7ae 10%, #e3b04c 52%, #b98328 70%, #f0d084 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0.3cqw 0.6cqw #000b);
+}
+.tb-ins__gbplate {
+  position: absolute;
+  right: 1.6cqw;
+  bottom: 1.6cqw;
+  left: 1.6cqw;
+  z-index: 5;
+  padding: 2.4cqw 4.4cqw 2.8cqw;
+  border-top: 0.3cqw solid #e8b94a99;
+  background: #0c0b08;
+}
+.tb-ins--goldenboy .tb-ins__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-ins--goldenboy .tb-ins__fine { margin-top: 0.8cqw; padding-top: 0; border-top: 0; color: #e8c46a; }
 
-/* Generational: the night's number in outline, half behind the player and half over them */
-/* Generational: the full photo, a fade for the type, a gold commemorative seal */
-.tb-ins--generational { background: var(--t1); }
+/* Generational: the full photo, GENERATIONAL in holo foil across the top, the stat line itself as
+   the hero in iridescent foil numerals, the game under it, a small nameplate */
+.tb-ins--generational {
+  --holo: linear-gradient(100deg, #ff9be3, #8fdcff 22%, #eaffa8 40%, #ffe58a 56%, #ffb08a 70%, #ff9be3 84%, #8fdcff);
+  background: var(--t1);
+}
 .tb-ins__fade {
   position: absolute;
   inset: auto 0 0;
@@ -768,36 +1025,87 @@ select {
   background: linear-gradient(180deg, transparent, #000000b3 55%, #000000e6);
   pointer-events: none;
 }
-.tb-ins--generational .tb-ins__set,
-.tb-ins--generational .tb-ins__ovr { text-shadow: 0 0.3cqw 1.2cqw #000a; }
-.tb-ins__seal {
+.tb-ins--generational .tb-ins__fade { height: 58%; background: linear-gradient(180deg, transparent, #000000a6 42%, #000000f0 82%); }
+/* a shade at the top for the wordmark and the rating */
+.tb-ins--generational::before {
+  content: "";
   position: absolute;
-  bottom: 4cqw;
-  left: 4cqw;
+  inset: 0 0 auto;
+  z-index: 3;
+  height: 24%;
+  background: linear-gradient(180deg, #000000b3, transparent);
+  pointer-events: none;
+}
+.tb-ins__gemark {
+  position: absolute;
+  top: 4.6cqw;
+  left: 4.6cqw;
   z-index: 5;
-  width: 26cqw;
-  height: 26cqw;
-  filter: drop-shadow(0 0.8cqw 1.6cqw #000c);
-}
-.tb-ins__seal-rim { fill: #8a6206; }
-.tb-ins__seal-face { fill: #d9a62a; }
-.tb-ins__seal-core { fill: #1a1408; stroke: #f3d27a; stroke-width: 0.5; }
-.tb-ins__seal-text {
+  padding-bottom: 1cqw;
   font-family: var(--font-display), sans-serif;
+  font-style: italic;
   font-weight: 900;
-  font-stretch: 80%;
-  font-size: 4px;
-  letter-spacing: 0.3px;
-  fill: #1a1408;
+  font-size: 9.4cqw;
+  line-height: 0.9;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  background: var(--holo);
+  background-size: 260% 100%;
+  background-position: var(--gx, 50%) 0;
+  transition: background-position 0.25s;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0.3cqw 0 #000c);
 }
-.tb-ins__seal-mark {
-  font-family: var(--font-display), sans-serif;
-  font-weight: 900;
-  font-stretch: 75%;
-  font-size: 7px;
-  fill: #f3d27a;
+.tb-ins--generational .tb-ins__ovr { top: 4.2cqw; right: 4.6cqw; text-shadow: 0 0.3cqw 1.2cqw #000a; }
+.tb-ins--generational .tb-ins__foot { padding: 0 4.6cqw 4.4cqw; }
+/* the line: each number in iridescent foil over its unit, like a box score lit up */
+.tb-ins__geline {
+  display: flex;
+  align-items: flex-end;
+  gap: 3.4cqw;
+  --ge-size: 21cqw;
 }
-.tb-ins--generational .tb-ins__foot { left: 32cqw; padding: 0 4cqw 4.6cqw 0; }
+.tb-ins__geline.is-2 { --ge-size: 25cqw; }
+.tb-ins__geline.is-1 { --ge-size: 34cqw; }
+.tb-ins__geline > span { display: grid; justify-items: start; }
+.tb-ins__geline b {
+  font-family: var(--font-num), sans-serif;
+  font-weight: 800;
+  font-size: var(--ge-size);
+  line-height: 0.8;
+  letter-spacing: -0.01em;
+  background: var(--holo);
+  background-size: 300% 100%;
+  background-position: var(--gx, 50%) 0;
+  transition: background-position 0.25s;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 0.25cqw #ffffff59;
+  filter: drop-shadow(0 0.5cqw 0 #000b) drop-shadow(0 0 2.4cqw #ff5fd259);
+}
+.tb-ins__geline small {
+  margin-top: 0.8cqw;
+  padding: 0.3cqw 1.1cqw;
+  border-radius: 0.5cqw;
+  background: #ffffffe6;
+  color: #111;
+  font-family: var(--font-body), sans-serif;
+  font-weight: 700;
+  font-size: 2.6cqw;
+  letter-spacing: 0.12em;
+}
+.tb-ins--generational .tb-ins__moment { margin-top: 2cqw; color: #ffd3f2; }
+.tb-ins__geplate {
+  margin-top: 2.4cqw;
+  padding-top: 2cqw;
+  border-top: 0.35cqw solid transparent;
+  border-image: var(--holo) 1;
+}
+.tb-ins--generational .tb-ins__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-ins--generational .tb-ins__fine { margin-top: 0.8cqw; padding-top: 0; border-top: 0; color: #d8d8d8; }
 .tb-ins__moment {
   margin-top: 1cqw;
   font-family: var(--font-body), sans-serif;
@@ -808,12 +1116,12 @@ select {
   text-transform: uppercase;
   color: #f3d27a;
 }
-.tb-ins--generational .tb-ins__fine { color: #d8d8d8; }
 /* Mythic reveal: a rainbow foil sweep crosses the card once when it appears */
 .tb-card[data-type="generational"] .tb-card__shine {
   background: linear-gradient(110deg, transparent 30%, #ff5fd266 40%, #4fc3ff66 46%, #c6ff3d66 52%, #ffe14f66 58%, transparent 68%);
   background-size: 300% 100%;
   background-position: 120% 0;
+  background-repeat: no-repeat;
   mix-blend-mode: screen;
   animation: tb-sweep 1.6s cubic-bezier(0.2, 0.7, 0.3, 1) 0.35s 1 both;
 }
@@ -841,27 +1149,91 @@ select {
 
 
 
-/* Cult Classic: yellowed vintage stock, the photo window printed a little off-centre */
-.tb-ins--cult {
+/* Cult Classic: a fan's homemade sign held up in the crowd over the full photo. Kraft cardboard
+   taped at the corners, CULT CLASSIC in cut-out paper letters, the cheer and the name in marker. */
+.tb-ins--cult { background: var(--t1); color: #fff; }
+.tb-ins--cult .tb-ins__photo { inset: 0; }
+.tb-ins--cult .tb-ins__ovr { text-shadow: 0 0.3cqw 1.2cqw #000b; }
+.tb-ins__ccsign {
+  position: absolute;
+  right: 4.4cqw;
+  bottom: 6cqw;
+  left: 4.4cqw;
+  z-index: 5;
+  padding: 4.2cqw 5cqw 3.4cqw;
+  border-radius: 0.6cqw;
   background:
-    radial-gradient(130% 100% at 50% 40%, transparent 55%, #b8964f40),
-    #efe3c4;
-  color: #2a2118;
+    repeating-linear-gradient(90deg, transparent 0 1.8cqw, #7a5a2a12 1.8cqw 2.3cqw),
+    radial-gradient(120% 90% at 28% 18%, #e6c993, #c9a266 72%, #b88f55);
+  box-shadow: inset 0 0 0 0.3cqw #7a5a2a40, 0 1.4cqw 2.6cqw #000000a6;
+  color: #151515;
 }
-.tb-ins--cult .tb-ins__photo {
-  inset: 4cqw 5.4cqw 30cqw 4cqw;
-  border-radius: 2.4cqw;
-  background: color-mix(in oklab, var(--t1) 55%, #8a7a5a);
-  box-shadow: inset 0 0 0 0.4cqw #0003;
+/* tape at the two top corners */
+.tb-ins__ccsign::before,
+.tb-ins__ccsign::after {
+  content: "";
+  position: absolute;
+  top: -1.8cqw;
+  width: 15cqw;
+  height: 4.4cqw;
+  background: #f6f2e4b8;
+  box-shadow: 0 0.2cqw 0.4cqw #0003;
+  clip-path: polygon(0 8%, 6% 0, 12% 10%, 20% 2%, 100% 0, 100% 92%, 94% 100%, 88% 90%, 80% 98%, 0 100%);
 }
-.tb-ins--cult .tb-card__splash { filter: sepia(0.28) saturate(0.82) contrast(0.95); }
-.tb-ins--cult .tb-ins__foot { padding: 2cqw 5.4cqw 3.6cqw 4cqw; }
-.tb-ins--cult .tb-ins__name {
-  font-style: italic;
-  font-stretch: 100%;
-  color: color-mix(in oklab, var(--t1) 85%, #000);
+.tb-ins__ccsign::before { left: -3cqw; rotate: -28deg; }
+.tb-ins__ccsign::after { right: -3cqw; rotate: 24deg; }
+/* the set name in letters cut from magazines and coloured paper */
+.tb-ins__cccut {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6cqw;
 }
-.tb-ins--cult .tb-ins__line { color: #6a5a44; }
+.tb-ins__cccut i {
+  display: inline-block;
+  padding: 0.4cqw 0.9cqw 0.2cqw;
+  font-style: normal;
+  font-family: var(--font-display), sans-serif;
+  font-weight: 900;
+  font-size: 7cqw;
+  line-height: 1;
+  text-transform: uppercase;
+  background: #fbf8f0;
+  color: #151515;
+  box-shadow: 0.3cqw 0.3cqw 0 #0000004d;
+}
+.tb-ins__cccut i[data-k="1"] { background: var(--t1); color: var(--t1-ink); font-family: var(--font-num), sans-serif; font-weight: 800; }
+.tb-ins__cccut i[data-k="2"] { background: #ffd84a; font-family: var(--font-gb-block), sans-serif; font-weight: 400; font-size: 6cqw; }
+.tb-ins__cccut i[data-k="3"] { background: #151515; color: #fbf8f0; font-style: italic; }
+.tb-ins__cccut i.is-gap { width: 1.6cqw; padding: 0; background: none; box-shadow: none; }
+.tb-ins__cccheer {
+  margin-top: 2.6cqw;
+  font-family: var(--font-cc-marker), cursive;
+  font-size: 3.8cqw;
+  line-height: 1;
+  color: var(--t1-text);
+}
+.tb-ins__ccname {
+  margin-top: 0.8cqw;
+  font-family: var(--font-cc-marker), cursive;
+  line-height: 1.05;
+  text-wrap: balance;
+  text-shadow: 0.45cqw 0.45cqw 0 color-mix(in oklab, var(--t1) 70%, transparent);
+}
+.tb-ins__ccline {
+  display: block;
+  width: 72%;
+  height: 2.6cqw;
+  margin-top: 0.4cqw;
+  overflow: visible;
+}
+.tb-ins__ccline path {
+  fill: none;
+  stroke: var(--t1-text);
+  stroke-width: 0.8cqw;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.tb-ins--cult .tb-ins__fine { margin-top: 1.6cqw; padding-top: 0; border-top: 0; color: #5a4526; }
 
 /* an ESPN cut-out standing in for splash art: feet on the floor of the photo window */
 .tb-card__splash.is-headshot {
@@ -923,51 +1295,10 @@ select {
 }
 .tb-ins__fine.is-center .tb-ins__no { margin-left: 0; }
 .tb-ins__no i { font-style: normal; opacity: 0.8; }
-.tb-ins__stats {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 0.6cqw 1.4cqw;
-}
-.tb-ins__stats b,
-.tb-ins__line .tb-ins__stats b {
-  font-family: var(--font-display), sans-serif;
-  font-weight: 900;
-  font-size: 2.8cqw;
-  letter-spacing: 0;
-}
 /* footers grow a line for the fine print */
 .tb-ins--newblood .tb-ins__photo,
 .tb-ins--newblood .tb-ins__seam { bottom: 31cqw; }
 .tb-ins--newblood .tb-ins__foot { height: 31cqw; }
-.tb-ins--cult .tb-ins__photo { bottom: 31cqw; }
-.tb-ins__cultmark {
-  margin-bottom: 0.6cqw;
-  font-family: var(--font-display), sans-serif;
-  font-weight: 900;
-  font-style: italic;
-  font-size: 4.2cqw;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: #c4302b;
-}
-
-/* corner marks round a photo window */
-.tb-ins__corners {
-  position: absolute;
-  z-index: 3;
-  pointer-events: none;
-}
-.tb-ins__corners i {
-  position: absolute;
-  width: 5.5cqw;
-  height: 5.5cqw;
-}
-.tb-ins__corners i:nth-child(1) { top: 0; left: 0; }
-.tb-ins__corners i:nth-child(2) { top: 0; right: 0; transform: scaleX(-1); }
-.tb-ins__corners i:nth-child(3) { bottom: 0; left: 0; transform: scaleY(-1); }
-.tb-ins__corners i:nth-child(4) { right: 0; bottom: 0; transform: scale(-1); }
-
 /* New Blood: pinstripe on the new side, halftone on the old,
    team codes either side */
 .tb-ins__pin {
@@ -1013,96 +1344,170 @@ select {
   text-align: right;
 }
 
-/* Hard Goodbyes: a farewell autograph card; full-colour photo on warm cream stock, the name
-   signed in blue ink on a white sticker panel */
+/* Hard Goodbyes: a ticket to the last game. The action photo runs the ticket's length, the set's
+   name over it in big type, a holographic security strip by the perforation, a paper nameplate at
+   the foot, and a team-colour stub past the perforation, punched with a notch top and bottom. */
 .tb-ins--goodbyes {
-  background:
-    radial-gradient(130% 100% at 50% 30%, transparent 60%, #c8ad7a33),
-    #f3ecdc;
-  color: #2a2118;
+  background: #0b0906;
+  color: #fff;
+  mask:
+    radial-gradient(circle at 76cqw 0, transparent 2.6cqw, #000 2.7cqw),
+    radial-gradient(circle at 76cqw 100%, transparent 2.6cqw, #000 2.7cqw);
+  mask-composite: intersect;
 }
-.tb-ins--goodbyes .tb-ins__photo {
-  inset: 4cqw 4cqw 42cqw;
-  border-radius: 1cqw;
-  box-shadow: inset 0 0 0 0.35cqw #0002;
-}
-.tb-ins--goodbyes .tb-ins__ovr { top: 6.4cqw; right: 6.6cqw; color: #fff; }
-.tb-ins__thanks {
+.tb-ins--goodbyes .tb-ins__photo { inset: 0 24cqw 0 0; }
+/* night falls over the lower half so the wordmark reads on any photo */
+.tb-ins--goodbyes .tb-ins__photo::after {
+  content: "";
   position: absolute;
-  right: 4cqw;
-  bottom: 36.4cqw;
-  left: 4cqw;
-  z-index: 4;
-  font-family: var(--font-body), sans-serif;
-  font-stretch: 85%;
-  font-weight: 800;
-  font-size: 3.6cqw;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #7a6a4f;
-}
-.tb-ins__auto {
-  position: absolute;
-  right: 6cqw;
-  bottom: 12cqw;
-  left: 6cqw;
-  z-index: 4;
-  display: grid;
-  height: 22cqw;
-  place-items: center;
-  padding: 0 3cqw;
-  border-radius: 1.4cqw;
-  background:
-    linear-gradient(180deg, #ffffff, #f7f6f2);
-  box-shadow: 0 0.4cqw 1cqw #0000002e, inset 0 0 0 0.3cqw #e5e0d3;
-}
-.tb-ins__sig {
-  font-family: var(--font-sign), cursive;
-  font-weight: 400;
-  line-height: 1;
-  white-space: nowrap;
-  color: #1f3a8a;
-  transform: rotate(-5deg);
-}
-.tb-ins--goodbyes .tb-ins__foot { padding: 0 6cqw 4.4cqw; }
-.tb-ins--goodbyes .tb-ins__fine { border-top-color: #2a211833; }
-
-/* Golden Boy: an engraved line border on the black, foil brackets, the U-23 tag */
-.tb-ins__engrave {
-  position: absolute;
-  inset: 2.4cqw;
-  z-index: 0;
-  border: 0.3cqw solid #e2b64f66;
-  background:
-    repeating-linear-gradient(45deg, #e2b64f14 0 0.2cqw, transparent 0.2cqw 1.1cqw),
-    repeating-linear-gradient(-45deg, #e2b64f14 0 0.2cqw, transparent 0.2cqw 1.1cqw);
-  box-shadow: inset 0 0 0 1.2cqw #0c0b08, inset 0 0 0 1.5cqw #e2b64f40;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(180deg, transparent 38%, #0b0906b3 62%, #0b0906f2 84%);
   pointer-events: none;
 }
-.tb-ins--goldenboy .tb-ins__photo { inset: 17cqw 7cqw 32cqw; }
-.tb-ins__corners.is-bracket { inset: 15.4cqw 5.4cqw 30.4cqw; }
-.tb-ins__corners.is-bracket i {
-  border-top: 0.5cqw solid #e2b64f;
-  border-left: 0.5cqw solid #e2b64f;
-}
-.tb-ins--goldenboy .tb-ins__set { top: 5cqw; left: 7cqw; }
-.tb-ins--goldenboy .tb-ins__set span { color: #a88a45; opacity: 1; }
-.tb-ins--goldenboy .tb-ins__ovr { top: 5cqw; right: 7cqw; }
-.tb-ins--goldenboy .tb-ins__foot { padding: 0 7cqw 5cqw; }
-.tb-ins__u23 {
+.tb-ins__tkholo {
   position: absolute;
-  bottom: 33.6cqw;
-  left: 8.6cqw;
+  top: 0;
+  right: 24cqw;
+  bottom: 0;
   z-index: 4;
-  padding: 0.5cqw 1.4cqw;
-  border: 0.35cqw solid #e2b64f;
-  background: #0c0b08;
-  color: #e2b64f;
+  width: 2.6cqw;
+  background:
+    repeating-linear-gradient(0deg, #ffffff40 0 0.3cqw, transparent 0.3cqw 1.6cqw),
+    linear-gradient(170deg, #ff6b6b, #ffd36b, #f2f27a, #6bf2a8, #6bc8ff, #c98bff, #ff6b6b, #ffd36b, #6bf2a8, #6bc8ff);
+  background-size: 100% 100%, 100% 260%;
+  background-position: 0 0, 0 var(--gx, 50%);
+  transition: background-position 0.25s;
+  opacity: 0.85;
+  mix-blend-mode: screen;
+}
+.tb-ins__tkmark {
+  position: absolute;
+  right: 28cqw;
+  bottom: 17cqw;
+  left: 4cqw;
+  z-index: 4;
+  display: grid;
+  justify-items: start;
   font-family: var(--font-display), sans-serif;
+  font-style: italic;
   font-weight: 900;
-  font-stretch: 80%;
-  font-size: 3cqw;
-  letter-spacing: 0.1em;
+  line-height: 0.84;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  transform-origin: left bottom;
+}
+.tb-ins__tkmark small {
+  margin-bottom: 1.6cqw;
+  font-family: var(--font-body), sans-serif;
+  font-style: normal;
+  font-weight: 800;
+  font-size: 2.3cqw;
+  line-height: 1.2;
+  letter-spacing: 0.16em;
+  color: #ffffffd9;
+}
+.tb-ins__tkmark span {
+  font-size: 12cqw;
+  color: transparent;
+  -webkit-text-stroke: 0.35cqw #fff;
+}
+.tb-ins__tkmark b {
+  font-size: 13.6cqw;
+  background: var(--foil);
+  background-size: 200% 100%;
+  background-position: var(--gx, 50%) 0;
+  transition: background-position 0.25s;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0.4cqw 0 #000c);
+}
+/* the nameplate: a strip of the ticket's paper, torn along a perforation */
+.tb-ins__tkplate {
+  position: absolute;
+  right: 24cqw;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  padding: 2.4cqw 4cqw 2.8cqw;
+  border-top: 0.45cqw dashed #1f1a1459;
+  background: #eee5d0;
+  color: #1f1a14;
+}
+.tb-ins--goodbyes .tb-ins__name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-ins--goodbyes .tb-ins__fine { margin-top: 0.8cqw; padding-top: 0; border-top: 0; }
+/* the stub: team colour with a faint diagonal stripe, past a dashed perforation */
+.tb-ins__tkstub {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  width: 24cqw;
+  flex-direction: column;
+  align-items: center;
+  gap: 3.4cqw;
+  padding: 6cqw 2.6cqw;
+  border-left: 0.45cqw dashed color-mix(in oklab, var(--t1-ink) 45%, transparent);
+  background:
+    repeating-linear-gradient(135deg, transparent 0 2.4cqw, #ffffff0f 2.4cqw 4.8cqw),
+    var(--t1);
+  color: var(--t1-ink);
+}
+.tb-ins--goodbyes .tb-ins__ovr {
+  position: static;
+  text-align: center;
+  text-shadow: none;
+}
+.tb-ins--goodbyes .tb-ins__ovr b { font-size: 11cqw; }
+.tb-ins__tkseat {
+  display: grid;
+  width: 100%;
+  gap: 1.4cqw;
+  margin: 0;
+  text-align: center;
+}
+.tb-ins__tkseat > div {
+  padding-top: 1.2cqw;
+  border-top: 0.25cqw solid color-mix(in oklab, currentColor 30%, transparent);
+}
+.tb-ins__tkseat dt {
+  font-family: var(--font-body), sans-serif;
+  font-weight: 800;
+  font-size: 1.9cqw;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.tb-ins__tkseat dd {
+  margin: 0.4cqw 0 0;
+  font-family: var(--font-num), serif;
+  font-size: 4.6cqw;
+  line-height: 1;
+  white-space: nowrap;
+}
+.tb-ins__tkvert {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  place-items: center;
+  writing-mode: vertical-rl;
+  font-family: var(--font-display), sans-serif;
+  font-style: italic;
+  font-weight: 900;
+  font-size: 5.4cqw;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.8;
+}
+.tb-ins__tkbar {
+  display: block;
+  flex: none;
+  width: 12cqw;
+  height: 22cqw;
 }
 
 /* Generational: scoreboard scanlines over the number, its unit, a FINAL tag */
@@ -1120,44 +1525,6 @@ select {
   mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0);
   box-shadow: inset 0 0 0 0.3cqw #ffffff66;
   pointer-events: none;
-}
-
-/* Cult Classic: halftone rosettes printed over the bottom of the photo, card number in a dot,
-   a two-colour stripe over the name */
-.tb-ins__rosette {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background:
-    radial-gradient(circle, color-mix(in oklab, var(--t1) 60%, transparent) 0 0.45cqw, transparent 0.55cqw) 0 0 / 1.5cqw 1.5cqw;
-  -webkit-mask: linear-gradient(180deg, transparent 55%, #000);
-  mask: linear-gradient(180deg, transparent 55%, #000);
-  mix-blend-mode: multiply;
-  pointer-events: none;
-}
-.tb-ins__cardno {
-  position: absolute;
-  top: 2.4cqw;
-  right: 2.6cqw;
-  z-index: 4;
-  display: grid;
-  place-items: center;
-  width: 9cqw;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: color-mix(in oklab, var(--t1) 85%, #000);
-  color: #efe3c4;
-  font-family: var(--font-display), sans-serif;
-  font-weight: 900;
-  font-stretch: 80%;
-  font-size: 3.8cqw;
-  box-shadow: 0 0 0 0.5cqw #efe3c4;
-}
-.tb-ins__stripe {
-  width: 44%;
-  height: 1cqw;
-  margin-bottom: 1.4cqw;
-  background: linear-gradient(90deg, var(--t1) 0 62%, var(--t2) 62%);
 }
 
 /* Best of the Best: a big notch-cornered photo (the trophies carry the gold; the Legendary
@@ -1584,150 +1951,252 @@ select {
 }
 .tb-ins--founders .tb-ins__fine { color: var(--t1-ink, #fff); opacity: 0.75; border-top-color: color-mix(in oklab, var(--t1-ink, #fff) 25%, transparent); }
 
-/* The Dream Team: navy, a row of stars, Barcelona 1992, red and white stripes at the foot */
-.tb-ins--dreamteam { background: #0f1f45; color: #fff; }
-.tb-ins__head {
+/* The Dream Team: Twelve Stars. A night sky over the full photo, the twelve-man roster as a
+   ring of twelve stars beside the wordmark with only this player's star lit in prism foil, and
+   DREAM TEAM in tilted '90s chrome over Barcelona '92 in gold */
+.tb-ins--dreamteam { background: #0a1433; color: #fff; }
+.tb-ins--dreamteam .tb-ins__photo { inset: 0; background: #0a1433; }
+.tb-ins--dreamteam .tb-ins__photo::after {
+  content: "";
   position: absolute;
-  inset: 0 0 auto;
-  z-index: 4;
-  display: flex;
-  height: 17cqw;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.9cqw;
-  background: #0f1f45;
+  inset: 0;
+  z-index: 2;
+  background:
+    linear-gradient(180deg, #08113080 0%, #08113000 16%),
+    linear-gradient(0deg, #060d26 0%, #060d26f2 30%, #060d2600 56%);
+  pointer-events: none;
 }
-.tb-ins__stars {
-  width: 32cqw;
-  height: auto;
-  fill: #fff;
+.tb-ins__dtsky {
+  position: absolute;
+  right: 5cqw;
+  bottom: 25cqw;
+  z-index: 5;
+  width: 30cqw;
+  aspect-ratio: 1;
 }
-.tb-ins__dtname {
-  font-family: var(--font-display), sans-serif;
-  font-weight: 900;
-  font-size: 4.8cqw;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+.tb-ins__dtsky svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
-.tb-ins__dtplace {
+.tb-ins__dtsky .is-orbit {
+  fill: none;
+  stroke: #dfe9ff4d;
+  stroke-width: 0.8;
+  stroke-dasharray: 1.6 2.4;
+}
+.tb-ins__dtsky circle:not(.is-orbit) {
+  fill: #eef4ff;
+  filter: drop-shadow(0 0 1.4px #9fc0ff);
+}
+/* a field of faint stars across the dark foot */
+.tb-ins--dreamteam .tb-ins__foot::before {
+  content: "";
+  position: absolute;
+  inset: -14cqw 0 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle, #fff 0 0.18cqw, transparent 0.3cqw) 3cqw 2cqw / 9cqw 7cqw,
+    radial-gradient(circle, #cfe0ff 0 0.12cqw, transparent 0.24cqw) 7cqw 5cqw / 13cqw 11cqw;
+  -webkit-mask: linear-gradient(0deg, #000 50%, transparent);
+  mask: linear-gradient(0deg, #000 50%, transparent);
+  opacity: 0.7;
+}
+/* the lit star: a prism foil star that turns with the tilt, on a soft halo */
+.tb-ins__dtstar {
+  position: absolute;
+  width: 11cqw;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+}
+.tb-ins__dtstar::before {
+  content: "";
+  position: absolute;
+  inset: -45%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffffb3 0 8%, #9fd0ff59 22%, #ff9be033 38%, transparent 62%);
+}
+.tb-ins__dtstar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(115deg, transparent 35%, #ffffffcc 50%, transparent 65%) var(--gx, 50%) 0 / 300% 100%,
+    conic-gradient(#ff8fd8, #ffe27a, #8dffc4, #7ad8ff, #b79bff, #ff8fd8);
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+  filter: drop-shadow(0 0 0.6cqw #ffffffb3);
+}
+.tb-ins--dreamteam .tb-ins__foot { padding-bottom: 4cqw; }
+/* chrome lettering: bright sky, a dark horizon line through the middle, bright ground */
+.tb-ins__dtmark {
+  display: grid;
+  justify-items: start;
+  transform: skewX(-9deg);
+  transform-origin: 0 100%;
+  filter: drop-shadow(0 0.5cqw 0 #050a1f) drop-shadow(0 0 1.4cqw #5b8cff66);
+}
+.tb-ins__dtmark small {
+  margin-bottom: 0.4cqw;
   font-family: var(--font-body), sans-serif;
   font-stretch: 85%;
   font-weight: 800;
-  font-size: 2.3cqw;
-  letter-spacing: 0.32em;
+  font-size: 2.6cqw;
+  letter-spacing: 0.5em;
   text-transform: uppercase;
-  color: #d6a11a;
+  color: #cfe0ff;
 }
-.tb-ins--dreamteam .tb-ins__photo { inset: 17cqw 0 22cqw; background: #1a2d5c; }
-.tb-ins--dreamteam .tb-ins__ovr { display: none; }
-.tb-ins__stripes {
-  position: absolute;
-  inset: auto 0 0;
-  z-index: 3;
-  height: 22cqw;
-  background: repeating-linear-gradient(180deg, #b3132b 0 2.2cqw, #f4f4f4 2.2cqw 4.4cqw);
-}
-.tb-ins__dtplate {
-  position: absolute;
-  right: 4cqw;
-  bottom: 3.6cqw;
-  left: 4cqw;
-  z-index: 4;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  column-gap: 2cqw;
-  padding: 2.2cqw 3cqw 2cqw;
-  background: #0f1f45;
-  box-shadow: 0 0.6cqw 1.2cqw #0007;
-}
-.tb-ins__dtplate > b {
+.tb-ins__dtmark b {
   font-family: var(--font-display), sans-serif;
   font-weight: 900;
-  font-stretch: 75%;
-  font-size: 8cqw;
-  line-height: 0.9;
-  color: #d6a11a;
+  font-stretch: 125%;
+  font-size: 14.5cqw;
+  line-height: 0.86;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  background:
+    linear-gradient(105deg, transparent calc(var(--gx, 50%) - 10%), #ffffffd9 var(--gx, 50%), transparent calc(var(--gx, 50%) + 10%)),
+    linear-gradient(180deg, #ffffff 0%, #dbe8ff 30%, #8fa9d9 47%, #1c2c5c 49%, #3d5fa8 56%, #b9d2ff 78%, #ffffff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
-.tb-ins__dtplate .tb-ins__fine {
-  grid-column: 1 / -1;
-  color: #b9c3dc;
+.tb-ins__dtplace {
+  margin: 1.4cqw 0 2.6cqw;
+  font-family: var(--font-body), sans-serif;
+  font-stretch: 85%;
+  font-weight: 800;
+  font-size: 2.4cqw;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: #f0c44c;
 }
+.tb-ins--dreamteam .tb-ins__name { font-stretch: 100%; }
+.tb-ins--dreamteam .tb-ins__fine { color: #b9c6e6; }
 
-/* Lunar New Year: a red envelope. Lacquer-red stock under a gold lattice of interlocking coins,
-   a gold rule inset like the envelope's border, the photo in a moon-gate arch, and the year's
-   animal as a gold seal stamped across the arch's foot */
+/* Lunar New Year: the full photo over a red envelope. The year's animal in huge gold brush
+   calligraphy down the right side, the photo fading into lacquer red at the foot under a gold coin
+   lattice, LUNAR NEW YEAR in gold foil and the rating in a red seal stamped in the corner. A gold
+   rule inset like the envelope's border. All the gold turns with the tilt. */
 .tb-ins--lunar {
   --gold: #f6d27a;
-  background: radial-gradient(120% 80% at 50% 35%, #c9161f, #860a12);
+  --gold-foil: linear-gradient(115deg, #a8700e, #f6d27a 30%, #fff3c4 calc(var(--gx, 50%) - 4%), #fffbe8 var(--gx, 50%), #f2c45a calc(var(--gx, 50%) + 8%), #b07a14 92%);
+  background: #8a0b13;
   color: var(--gold);
 }
+.tb-ins--lunar .tb-ins__photo { inset: 0; background: #6e0910; }
+.tb-ins--lunar .tb-ins__photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(0deg, #7d0a12 0%, #7d0a12f2 22%, #7d0a1200 50%);
+  pointer-events: none;
+}
+/* the envelope's inset gold rule, in foil */
 .tb-ins--lunar::after {
   content: "";
   position: absolute;
-  inset: 1.6cqw;
-  z-index: 1;
-  border: 0.4cqw solid color-mix(in oklab, var(--gold) 70%, transparent);
+  inset: 1.8cqw;
+  z-index: 6;
+  padding: 0.45cqw;
   border-radius: 0.8cqw;
+  background: var(--gold-foil);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
   pointer-events: none;
 }
-.tb-ins__lattice {
+.tb-ins__lnyglyph {
   position: absolute;
-  inset: 0;
-  z-index: 0;
-  opacity: 0.2;
+  top: 58cqw;
+  right: -1cqw;
+  z-index: 3;
+  font-family: var(--font-lny-brush), "Noto Serif TC", "PMingLiU", serif;
+  font-size: 46cqw;
+  line-height: 1;
+  background: var(--gold-foil);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0.5cqw 0 #5a050b) drop-shadow(0 0.8cqw 2cqw #000a);
+  rotate: -4deg;
+  pointer-events: none;
+}
+.tb-ins--lunar .tb-ins__foot { padding: 3cqw 6cqw 5.4cqw; }
+/* a gold coin lattice pressed into the red foot */
+.tb-ins--lunar .tb-ins__foot::before {
+  content: "";
+  position: absolute;
+  inset: -10cqw 0 0;
+  z-index: -1;
   background:
     radial-gradient(circle, transparent 2.6cqw, var(--gold) 2.6cqw 3cqw, transparent 3cqw) 0 0 / 6cqw 6cqw,
     radial-gradient(circle, transparent 2.6cqw, var(--gold) 2.6cqw 3cqw, transparent 3cqw) 3cqw 3cqw / 6cqw 6cqw;
-  pointer-events: none;
+  -webkit-mask: linear-gradient(0deg, #000 30%, transparent);
+  mask: linear-gradient(0deg, #000 30%, transparent);
+  opacity: 0.16;
 }
-.tb-ins--lunar .tb-ins__photo {
-  inset: 18cqw 6cqw 42cqw;
-  z-index: 2;
-  border: 0.9cqw solid var(--gold);
-  border-radius: 50% 50% 1cqw 1cqw / 36% 36% 1cqw 1cqw;
-  background: #6e0910;
-  box-shadow: 0 1.2cqw 2.6cqw #0008;
-}
-.tb-ins--lunar .tb-ins__set {
-  top: 5.4cqw;
-  left: 6cqw;
-  color: var(--gold);
-}
-.tb-ins--lunar .tb-ins__ovr {
-  top: 4.4cqw;
-  right: 6cqw;
-  color: var(--gold);
-  text-shadow: none;
-}
-/* the seal: gold paste, the character carved out in red, stamped a little crooked */
-.tb-ins__zseal {
-  position: absolute;
-  right: 8cqw;
-  bottom: 33cqw;
-  z-index: 4;
-  display: grid;
-  width: 18cqw;
-  aspect-ratio: 1;
-  place-items: center;
-  border-radius: 1.2cqw;
-  background: var(--gold);
-  box-shadow:
-    inset 0 0 0 0.7cqw var(--gold),
-    inset 0 0 0 1.1cqw #a10e17,
-    0 0.8cqw 1.8cqw #0009;
-  transform: rotate(-6deg);
-}
-.tb-ins__zseal span {
-  font-family: "Noto Serif TC", "Source Han Serif TC", "Noto Serif CJK TC", "Songti TC", "PMingLiU", "MingLiU", serif;
+.tb-ins__lnymark {
+  font-family: var(--font-display), sans-serif;
   font-weight: 900;
-  font-size: 12cqw;
+  font-stretch: 100%;
+  font-size: 7.4cqw;
   line-height: 1;
-  color: #a10e17;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  background: var(--gold-foil);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0.4cqw 0 #4a0309);
 }
-.tb-ins--lunar .tb-ins__foot { padding-bottom: 4.4cqw; }
-.tb-ins--lunar .tb-ins__name { max-width: 66cqw; color: var(--gold); }
+.tb-ins__lnyyear {
+  margin: 1cqw 0 2.6cqw;
+  font-family: var(--font-body), sans-serif;
+  font-stretch: 85%;
+  font-weight: 800;
+  font-size: 2.5cqw;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+/* the rating in a red seal, a gold rim carved round it, stamped a little crooked */
+.tb-ins__lnyseal {
+  position: absolute;
+  top: 5cqw;
+  right: 5cqw;
+  z-index: 7;
+  display: grid;
+  width: 16cqw;
+  aspect-ratio: 1;
+  place-content: center;
+  justify-items: center;
+  border-radius: 1.4cqw;
+  background: #c4161f;
+  box-shadow:
+    inset 0 0 0 0.8cqw #c4161f,
+    inset 0 0 0 1.2cqw var(--gold),
+    0 0.8cqw 1.8cqw #0009;
+  color: #fff3d6;
+  rotate: 5deg;
+}
+.tb-ins__lnyseal b {
+  font-family: var(--font-num), sans-serif;
+  font-weight: 800;
+  font-size: 9cqw;
+  line-height: 0.85;
+}
+.tb-ins__lnyseal small {
+  font-family: var(--font-body), sans-serif;
+  font-stretch: 85%;
+  font-weight: 800;
+  font-size: 2cqw;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+.tb-ins--lunar .tb-ins__name { color: #fff3d6; font-stretch: 85%; }
 .tb-ins--lunar .tb-ins__fine {
   color: color-mix(in oklab, var(--gold) 80%, transparent);
   border-top-color: color-mix(in oklab, var(--gold) 35%, transparent);
@@ -2112,123 +2581,109 @@ select {
 }
 
 /* Snipers (blue), Dimers (green), Snatchers (red): the set's colour owns the card so the three read
-   apart at a glance, whatever the player's team. A heavy slanted wordmark across the top, the photo
-   in a window framed in the set colour (its fallback is the set's dark, not the team colour), and a
-   solid panel of the colour below with the court diagram as a bold watermark, the name with a
-   team chip, and the player's number huge. A fine halftone keeps the colour from going flat. */
+   apart at a glance, whatever the player's team. A 90s league-leaders layout: the colour as a striped
+   band down the left edge with the set's name running up it, the photo full bleed beside it fading
+   into the set's dark, and the season stat on a round sticker slapped on at an angle. */
 .tb-ins--trio.is-snipers { --skill: #1d5fe0; --skill-lt: #5b8cff; --skill-dk: #0b2a6e; }
 .tb-ins--trio.is-dimers { --skill: #0e9f5a; --skill-lt: #3fd68a; --skill-dk: #06452a; }
 .tb-ins--trio.is-snatchers { --skill: #d7263d; --skill-lt: #ff5a6e; --skill-dk: #5f0d18; }
 .tb-ins--trio {
-  background:
-    radial-gradient(circle, #ffffff14 0 0.3cqw, transparent 0.42cqw) 0 0 / 1.6cqw 1.6cqw,
-    radial-gradient(120% 70% at 50% 0%, var(--skill-lt), var(--skill) 55%, var(--skill-dk));
+  background: var(--skill-dk);
   color: #fff;
 }
+/* the set's colour band down the left edge, the set's name running up it like a 90s leaders insert */
 .tb-ins__trmark {
   position: absolute;
-  top: 3.2cqw;
-  left: 4.6cqw;
+  top: 0;
+  bottom: 0;
+  left: 0;
   z-index: 4;
+  display: flex;
+  width: 15cqw;
+  align-items: center;
+  justify-content: center;
+  padding-top: 18cqw;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 2.4cqw, #ffffff14 2.4cqw 3cqw),
+    linear-gradient(90deg, var(--skill-dk), var(--skill) 40%, var(--skill-lt));
+  box-shadow: 0.5cqw 0 0 #fff, 1.3cqw 0 0 var(--skill-dk), 1.3cqw 0 2.4cqw #0009;
   font-family: var(--font-display), sans-serif;
   font-weight: 900;
   font-style: italic;
-  font-stretch: 110%;
-  font-size: 8.4cqw;
+  font-size: 12.5cqw;
   line-height: 1;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
-  transform: skewX(-8deg);
-  transform-origin: left;
-  text-shadow: 0.5cqw 0.5cqw 0 var(--skill-dk);
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  text-shadow: -0.5cqw 0.5cqw 0 var(--skill-dk);
 }
-.tb-ins--trio .tb-ins__ovr { top: 3cqw; right: 4.6cqw; text-shadow: 0.4cqw 0.4cqw 0 var(--skill-dk); }
-.tb-ins--trio .tb-ins__ovr b { font-size: 9cqw; }
+.tb-ins--trio .tb-ins__ovr { top: 3cqw; right: 4cqw; padding: 0.6cqw 1.4cqw 0.8cqw; background: var(--skill-dk); box-shadow: 0 0 0 0.4cqw #fff; }
 .tb-ins--trio .tb-ins__photo {
-  inset: 15cqw 4.6cqw 43cqw;
+  inset: 0 0 0 15cqw;
+  z-index: 1;
+  background: radial-gradient(90% 70% at 55% 35%, var(--skill), var(--skill-dk));
+}
+/* the photo fades into the set's dark under the name */
+.tb-ins--trio .tb-ins__photo::after {
+  content: "";
+  position: absolute;
   z-index: 2;
-  border-radius: 1.2cqw;
-  background: var(--skill-dk);
-  box-shadow: 0 0 0 0.8cqw #ffffffd9, 0 0 0 1.6cqw var(--skill-dk), 0 1.2cqw 2.4cqw #0008;
+  inset: 45% 0 0;
+  background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--skill-dk) 70%, transparent) 45%, var(--skill-dk));
 }
 .tb-ins--trio .tb-card__mono { color: var(--skill-lt); opacity: 0.9; }
 .tb-ins__trpanel {
   position: absolute;
   right: 0;
   bottom: 0;
-  left: 0;
+  left: 15cqw;
   z-index: 3;
   display: grid;
-  height: 40cqw;
-  grid-template-columns: minmax(0, 1fr) auto;
+  height: 46cqw;
+  grid-template-columns: minmax(0, 1fr);
   align-content: end;
-  column-gap: 2cqw;
-  padding: 0 4.6cqw 4cqw;
+  padding: 0 4.4cqw 3.6cqw 5.4cqw;
 }
-/* the court diagram, bold and pale across the whole panel */
+/* the court diagram, faint across the foot of the photo */
 .tb-ins__motif {
   position: absolute;
-  inset: 1cqw 2cqw auto;
+  inset: auto 2cqw 11cqw;
   z-index: -1;
   width: calc(100% - 4cqw);
   height: auto;
   fill: none;
   stroke: #fff;
-  stroke-width: 1.4;
+  stroke-width: 1.2;
   stroke-linecap: round;
-  opacity: 0.26;
+  opacity: 0.22;
 }
 .tb-ins__motif .is-dash { stroke-dasharray: 3 2.4; }
 .tb-ins__motif .is-fill { fill: #fff; stroke: none; }
 .tb-ins__trmain { min-width: 0; align-self: end; }
-.tb-ins--trio .tb-ins__name { text-shadow: 0.35cqw 0.35cqw 0 var(--skill-dk); }
+.tb-ins--trio .tb-ins__name { text-shadow: 0.35cqw 0.35cqw 0 #000a; }
 .tb-ins__trteam {
   display: flex;
   align-items: center;
   gap: 1.4cqw;
   margin-top: 1.2cqw;
   font-family: var(--font-body), sans-serif;
-  font-stretch: 85%;
-  font-weight: 800;
-  font-size: 2.5cqw;
-  letter-spacing: 0.2em;
+  font-weight: 700;
+  font-size: 2.4cqw;
+  letter-spacing: 0.18em;
   text-transform: uppercase;
   color: #ffffffd9;
 }
 .tb-ins__trteam i {
-  padding: 0.5cqw 1.2cqw;
-  border-radius: 0.6cqw;
+  padding: 0.4cqw 1.2cqw;
   font-style: normal;
   font-family: var(--font-display), sans-serif;
-  font-weight: 900;
-  font-stretch: 80%;
+  font-weight: 800;
   font-size: 2.8cqw;
   letter-spacing: 0.04em;
   box-shadow: 0 0 0 0.35cqw #ffffffb3;
 }
-.tb-ins__trstat { align-self: end; text-align: right; }
-.tb-ins__trstat b {
-  display: block;
-  font-family: var(--font-display), sans-serif;
-  font-weight: 900;
-  font-stretch: 70%;
-  font-size: 15cqw;
-  line-height: 0.82;
-  font-variant-numeric: tabular-nums;
-  text-shadow: 0.5cqw 0.5cqw 0 var(--skill-dk);
-}
-.tb-ins__trstat small {
-  display: block;
-  margin-top: 1cqw;
-  font-family: var(--font-body), sans-serif;
-  font-stretch: 85%;
-  font-weight: 800;
-  font-size: 2.1cqw;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: #ffffffd9;
-}
-.tb-ins__trpanel .tb-ins__fine { grid-column: 1 / -1; color: #ffffffbf; }
+.tb-ins__trpanel .tb-ins__fine { margin-top: 2cqw; color: #ffffffbf; }
 
 /* ── Set 6 ── */
 
@@ -2282,18 +2737,25 @@ select {
   opacity: 0.6;
   filter: drop-shadow(0 0.2cqw 0.4cqw #000a);
 }
+/* the wordmark on a dark pie-crust tab, so its harvest colours never sit on the art's own colours */
 .tb-ins__tgmark {
   position: absolute;
-  top: 4.4cqw;
-  left: 5cqw;
+  top: 3.6cqw;
+  left: 4.4cqw;
   z-index: 5;
+  padding: 1.2cqw 2cqw 1cqw;
+  border: 0.5cqw solid #c47a34;
+  border-radius: 1.4cqw;
+  background: #3a1406f0;
   font-family: var(--font-display), sans-serif;
   font-weight: 900;
   font-stretch: 100%;
-  font-size: 6.2cqw;
+  font-size: 5.4cqw;
   line-height: 1;
   text-transform: uppercase;
-  text-shadow: 0 0.45cqw 0 #3a1406, 0 0.6cqw 1cqw #0008;
+  text-shadow: 0 0.3cqw 0 #1a0802;
+  box-shadow: 0 0.8cqw 1.4cqw #0009;
+  transform: rotate(-2deg);
 }
 .tb-ins--thanksgiving .tb-ins__ovr { top: 5cqw; right: 6cqw; text-shadow: 0 0.4cqw 0 #3a1406, 0 0.5cqw 1cqw #0009; }
 /* the place card: cream, a cranberry band, the name in handwriting */
@@ -2568,11 +3030,18 @@ select {
   letter-spacing: 0.2em;
 }
 .tb-ins--villains .tb-ins__foot { padding: 0 6cqw 4.4cqw; text-align: center; }
+/* the name white-hot over the fire, rimmed in red, so it reads over the flames and on the black */
 .tb-ins--villains .tb-ins__name {
-  color: #ff3b2a;
-  text-shadow: 0 0 1.6cqw #ff1a1a80, 0 0.4cqw 0 #000;
+  color: #fff3e8;
+  text-shadow: 0 0 0.3cqw #ff2a1a, 0 0 1.8cqw #ff1a1acc, 0 0.4cqw 0 #000;
 }
-.tb-ins--villains .tb-ins__fine { justify-content: center; color: #d9a39e; border-top-color: #ff3b2a40; }
+.tb-ins--villains .tb-ins__fine {
+  justify-content: center;
+  color: #ffd9d4;
+  opacity: 0.9;
+  border-top-color: #ff3b2a66;
+  text-shadow: 0 0.2cqw 0.6cqw #000, 0 0 1cqw #000;
+}
 
 /* The Circus: the big top, as unserious as it gets. Red and cream tent stripes, a scalloped
    valance, a marquee sign ringed with bulbs, the photo in a crooked polka-dot frame that will not
@@ -3135,6 +3604,14 @@ select {
 .tb-ins--shadow .tb-ins__set,
 .tb-ins--shadow .tb-ins__ovr { text-shadow: 0 0.3cqw 1cqw #000a; }
 .tb-ins--light .tb-ins__ovr { color: var(--t1-text); text-shadow: none; }
+/* the rating printed on its own chip, so the stripe behind it never swallows it */
+.tb-ins--light .tb-ins__ovr,
+.tb-ins--shadow .tb-ins__ovr {
+  padding: 0.6cqw 1.4cqw 0.8cqw;
+  background: #fff;
+  box-shadow: 0 0.4cqw 1cqw #0003;
+}
+.tb-ins--shadow .tb-ins__ovr { background: #000; box-shadow: 0 0 0 0.3cqw #ffffff26; }
 /* the name bar across the foot, the jersey number on the right */
 .tb-ins__namebar {
   position: absolute;
@@ -3386,8 +3863,13 @@ select {
   .tb-ins__fine > :not(.tb-ins__serial),
   .tb-ins__ppmrz,
   .tb-ins__ppdata dt,
-  .tb-ins__trstat small,
   .tb-ins__rvrow small,
+  .tb-ins__tkmark small,
+  .tb-ins__gbmark small,
+  .tb-ins__dtmark small,
+  .tb-ins__lnyseal small,
+  .tb-ins__geline small,
+  .tb-ins__tkseat dt,
   .tb-ins__imline,
   .tb-ins__set span,
   .tb-ins__est,
@@ -3416,7 +3898,15 @@ select {
   .tb-ins__ppmrz,
   .tb-ins__ppdata dt,
   .tb-ins__ppstamp small,
-  .tb-ins__trstat small,
+  .tb-ins__tkmark small,
+  .tb-ins__gbmark small,
+  .tb-ins__cccheer,
+  .tb-ins__dtplace,
+  .tb-ins__dtmark small,
+  .tb-ins__lnyyear,
+  .tb-ins__lnyseal small,
+  .tb-ins__geline small,
+  .tb-ins__tkseat,
   .tb-ins__imline,
   .tb-ins__imdate span,
   .tb-ins__rvrow small,
@@ -3429,11 +3919,13 @@ select {
   }
 }
 
-/* ── the back: the G7 mark, the team's logo on a medallion, a small set line. Every set prints
-   its own back in the colours and material of its front (vars on .tb-rev[data-set]). ── */
+/* ── the back: printed like a real card back. The set's own stock and colours as the ground (vars
+   on .tb-rev[data-set] and its .tb-rev__deco layer), the player's header with the team's logo and
+   the card number, then a cream box with the bio, the stat line in a ruled table and what the
+   numbers cover; the set name, the serial and the G7 bug along the foot. ── */
 .is-reverse .tb-card__frame {
   grid-template-rows: minmax(0, 1fr);
-  padding: 3.6cqw;
+  padding: 3.2cqw;
 }
 .tb-rev {
   --rev-bg: var(--t1);
@@ -3445,10 +3937,9 @@ select {
   display: flex;
   overflow: hidden;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 6cqw;
-  border-radius: 1.4cqw;
+  gap: 3.4cqw;
+  padding: 5cqw 4.6cqw 4cqw;
+  border-radius: 1.2cqw;
   background: var(--rev-bg);
   color: var(--rev-ink);
   isolation: isolate;
@@ -3459,62 +3950,174 @@ select {
   z-index: -1;
   pointer-events: none;
 }
-.tb-rev__mark {
-  margin-top: -4cqw;
-  font-family: var(--font-display), sans-serif;
-  font-weight: 900;
-  font-stretch: 72%;
-  font-size: 36cqw;
-  line-height: 0.8;
-  letter-spacing: -0.03em;
-  color: var(--rev-mark);
+.tb-rev__head {
+  display: flex;
+  align-items: center;
+  gap: 3cqw;
+  padding-bottom: 3cqw;
+  border-bottom: 0.35cqw solid var(--rev-rule);
 }
 .tb-rev__logos {
   display: flex;
-  gap: 4cqw;
+  flex: none;
+  gap: 1.4cqw;
 }
 .tb-rev__medal {
   display: grid;
-  width: 27cqw;
+  width: 15cqw;
   aspect-ratio: 1;
   place-items: center;
   border-radius: 50%;
   background: var(--rev-medal);
-  box-shadow: 0 0.8cqw 1.6cqw #0000004d, inset 0 0 0 0.5cqw #00000014;
+  box-shadow: 0 0.6cqw 1.2cqw #0000004d, inset 0 0 0 0.45cqw #00000014;
 }
-.tb-rev__logos.is-pair .tb-rev__medal { width: 23cqw; }
+.tb-rev__logos.is-pair .tb-rev__medal { width: 11cqw; }
 .tb-rev__medal img {
-  width: 74%;
-  height: 74%;
+  width: 70%;
+  height: 70%;
   object-fit: contain;
 }
 .tb-rev__medal b {
-  font-family: var(--font-display), sans-serif;
-  font-weight: 900;
-  font-stretch: 80%;
-  font-size: 6cqw;
+  font-family: var(--font-num);
+  font-size: 3.6cqw;
   color: var(--ink);
 }
-.tb-rev__foot {
-  position: absolute;
-  right: 4cqw;
-  bottom: 3.6cqw;
-  left: 4cqw;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2cqw;
-  padding-top: 1.2cqw;
-  border-top: 0.25cqw solid var(--rev-rule);
-  font-family: var(--font-body), sans-serif;
-  font-stretch: 85%;
+.tb-rev__who {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  gap: 0.8cqw;
+}
+.tb-rev__who b {
+  font-family: var(--font-display);
+  font-style: italic;
   font-weight: 800;
-  font-size: 2.3cqw;
-  letter-spacing: 0.16em;
+  line-height: 0.92;
+  text-transform: uppercase;
+  text-wrap: balance;
+  color: var(--rev-mark);
+}
+.tb-rev__who span {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: 2.8cqw;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   opacity: 0.85;
 }
-.tb-rev__foot .tb-card__serial { margin-left: 0; }
+.tb-rev__no {
+  flex: none;
+  align-self: flex-start;
+  padding: 0.6cqw 1.4cqw;
+  border: 0.35cqw solid currentColor;
+  border-radius: 0.6cqw;
+  font-family: var(--font-num);
+  font-style: normal;
+  font-size: 3cqw;
+}
+/* the printed box: cream stock, dark ink, ruled like an old card back */
+.tb-rev__box {
+  display: flex;
+  flex: none;
+  min-height: 0;
+  flex-direction: column;
+  gap: 2.4cqw;
+  padding: 3.4cqw 3.6cqw;
+  border-radius: 0.8cqw;
+  background:
+    repeating-linear-gradient(180deg, transparent 0 5.6cqw, #0000000a 5.6cqw 5.9cqw),
+    #fbf7ea;
+  color: #1d2233;
+  box-shadow: 0 0.8cqw 1.6cqw #0000004d, inset 0 0 0 0.35cqw #00000014;
+}
+.tb-rev__bio {
+  display: grid;
+  gap: 1cqw;
+  margin: 0;
+}
+.tb-rev__bio > div {
+  display: flex;
+  gap: 2cqw;
+  font-size: 2.9cqw;
+  line-height: 1.2;
+}
+.tb-rev__bio dt {
+  flex: none;
+  width: 15cqw;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 2.4cqw;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #6b6553;
+}
+.tb-rev__bio dd {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-weight: 600;
+}
+.tb-rev__line {
+  margin: auto 0 0;
+  font-family: var(--font-body);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 2.6cqw;
+  line-height: 1.3;
+  color: #4a4638;
+}
+/* the overall, big in the space under the box, in the set's mark colour */
+.tb-rev__rating {
+  display: grid;
+  flex: 1;
+  min-height: 0;
+  place-content: center;
+  justify-items: center;
+  color: var(--rev-mark);
+}
+.tb-rev__rating b {
+  font-family: var(--font-num);
+  font-weight: 400;
+  font-size: 30cqw;
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  filter: drop-shadow(0 0.6cqw 1.2cqw #0006);
+}
+.tb-rev__rating span {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 2.6cqw;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+.tb-rev__foot {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 2.4cqw;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.tb-rev__foot .tb-card__serial { margin-left: auto; }
+.tb-rev__brand {
+  display: grid;
+  width: 7cqw;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--foil);
+  color: #14141c;
+  font-family: var(--font-num);
+  font-size: 2.6cqw;
+  letter-spacing: -0.04em;
+  box-shadow: 0 0.3cqw 0.6cqw #0006;
+}
 
 /* base and rookies: the team colour, the second colour as the angled band from the front */
 .tb-rev[data-set="base"] .tb-rev__deco,
@@ -3533,27 +4136,36 @@ select {
 }
 
 /* Hard Goodbyes: warm cream stock, the mark in signing-ink blue */
+/* Hard Goodbyes: the ticket turned over. The same paper, the team band, and the stub's notches
+   on the mirrored side */
 .tb-rev[data-set="goodbyes"] {
-  --rev-bg: #f3ecdc;
-  --rev-ink: #2a2118;
-  --rev-mark: #1f3a8a;
+  --rev-bg: #eee5d0;
+  --rev-ink: #1f1a14;
+  --rev-mark: #1f1a14;
   --rev-medal: #fff;
-  --rev-rule: #2a211833;
+  --rev-rule: #1f1a1433;
+  mask:
+    radial-gradient(circle at 24cqw 0, transparent 2.6cqw, #000 2.7cqw),
+    radial-gradient(circle at 24cqw 100%, transparent 2.6cqw, #000 2.7cqw);
+  mask-composite: intersect;
+}
+.tb-rev[data-set="goodbyes"] .tb-rev__deco {
+  background:
+    linear-gradient(var(--t1) 0 2.4cqw, transparent 2.4cqw),
+    repeating-linear-gradient(90deg, transparent 0 0.9cqw, #7a6a4f09 0.9cqw 1cqw);
 }
 
-/* Golden Boy: black, gold, an engraved line border */
+/* Golden Boy: the front's fine gold foil frame round a black back */
 .tb-rev[data-set="goldenboy"] {
   --rev-bg: #0c0b08;
-  --rev-ink: #e2b64f;
-  --rev-mark: #e2b64f;
-  --rev-rule: #e2b64f55;
+  --rev-ink: #ffe9a0;
+  --rev-mark: #ffd24a;
+  --rev-rule: #ffd24a55;
 }
 .tb-rev[data-set="goldenboy"] .tb-rev__deco {
-  inset: 2.4cqw;
-  border: 0.3cqw solid #e2b64f66;
-  background:
-    repeating-linear-gradient(45deg, #e2b64f12 0 0.2cqw, transparent 0.2cqw 1.1cqw),
-    repeating-linear-gradient(-45deg, #e2b64f12 0 0.2cqw, transparent 0.2cqw 1.1cqw);
+  padding: 1.6cqw;
+  background: linear-gradient(115deg, #a8700e, #ffe7a3 40%, #fff6d6 50%, #e0a83a 62%, #8a5a0a);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
 }
 
 /* The Champions: gold on near-black, a sunburst behind the mark */
@@ -3569,10 +4181,10 @@ select {
   background: repeating-conic-gradient(from 0deg at 50% 45%, #f2d27a1f 0deg 5deg, transparent 5deg 15deg);
 }
 
-/* Generational: night black inside a thin rainbow foil line, the mark in seal gold */
+/* Generational: night black inside a thin rainbow foil line, the mark in mythic pink */
 .tb-rev[data-set="generational"] {
   --rev-bg: #0b0b0e;
-  --rev-mark: #d9a62a;
+  --rev-mark: #ffc4ee;
   --rev-rule: #ffffff33;
 }
 .tb-rev[data-set="generational"] .tb-rev__deco {
@@ -3592,7 +4204,6 @@ select {
     repeating-linear-gradient(calc(115deg + var(--ry, 0deg) * 4), #ff8ad9 0 6%, #8ad7ff 12%, #c2ff8a 18%, #ffe68a 24%, #ff8ad9 30%);
   opacity: 0.85;
 }
-.tb-rev[data-set="stardom"] .tb-rev__mark { text-shadow: 0 0.6cqw 1.6cqw #0007; }
 
 /* The Light: high key, a light mark; The Shadow: low key, a heavy mark, a rim of team colour */
 .tb-rev[data-set="light"] {
@@ -3601,7 +4212,6 @@ select {
   --rev-mark: var(--t1);
   --rev-rule: #14213d33;
 }
-.tb-rev[data-set="light"] .tb-rev__mark { font-weight: 300; }
 .tb-rev[data-set="shadow"] {
   --rev-bg: #050506;
   --rev-mark: #f2f2f2;
@@ -3625,22 +4235,22 @@ select {
     linear-gradient(0deg, var(--t1), color-mix(in oklab, var(--t1) 55%, #000)) 0 0 / 100% 11cqw no-repeat,
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='18'%3E%3Cpath d='M0 .3H24M0 9.3H24M.3 0V9M12.3 9V18' fill='none' stroke='%23000' stroke-opacity='.6' stroke-width='.6'/%3E%3Cpath d='M0 1H24M0 10H24M1 .6V9M13 9.6V18' fill='none' stroke='%23fff' stroke-opacity='.07' stroke-width='.5'/%3E%3C/svg%3E") 0 14cqw / 24cqw 18cqw;
 }
-.tb-rev[data-set="fortress"] .tb-rev__mark { text-shadow: 0 -0.4cqw 0 #000c, 0 0.35cqw 0 #ffffff26; }
 
-/* Cult Classic: yellowed vintage stock, the mark in the team colour, a two-colour stripe */
+/* Cult Classic: the sign turned over, plain cardboard with tape */
 .tb-rev[data-set="cult"] {
-  --rev-bg: #efe3c4;
-  --rev-ink: #2a2118;
-  --rev-mark: color-mix(in oklab, var(--t1) 85%, #000);
-  --rev-medal: #fbf6e8;
-  --rev-rule: #2a211833;
+  --rev-bg: #c9a266;
+  --rev-ink: #1f1a12;
+  --rev-mark: #151515;
+  --rev-medal: #f6f2e4;
+  --rev-rule: #1f1a1233;
 }
 .tb-rev[data-set="cult"] .tb-rev__deco {
   background:
-    linear-gradient(90deg, var(--t1) 0 62%, var(--t2) 62%) 50% 22% / 44% 1cqw no-repeat,
-    radial-gradient(130% 100% at 50% 40%, transparent 55%, #b8964f40);
+    linear-gradient(-26deg, transparent 47%, #f6f2e4b8 47% 53%, transparent 53%) 100% 0 / 26cqw 18cqw no-repeat,
+    linear-gradient(28deg, transparent 47%, #f6f2e4b8 47% 53%, transparent 53%) 0 0 / 26cqw 18cqw no-repeat,
+    repeating-linear-gradient(90deg, transparent 0 1.8cqw, #7a5a2a12 1.8cqw 2.3cqw),
+    radial-gradient(120% 90% at 28% 18%, #e6c993, #c9a266 72%, #b88f55);
 }
-.tb-rev[data-set="cult"] .tb-rev__mark { font-style: italic; }
 
 /* Best of the Best: black, the team stripe along the top, the mark in Bodoni gold */
 .tb-rev[data-set="botb"] {
@@ -3651,12 +4261,6 @@ select {
 }
 .tb-rev[data-set="botb"] .tb-rev__deco {
   background: linear-gradient(var(--t1) 0 2.4cqw, var(--t2) 2.4cqw 3.4cqw, transparent 3.4cqw);
-}
-.tb-rev[data-set="botb"] .tb-rev__mark {
-  font-family: var(--font-engrave), serif;
-  font-style: italic;
-  font-weight: 700;
-  letter-spacing: 0;
 }
 
 /* Rivalries: the poster's paper, the heavy black rule with its red line, both teams' colours below */
@@ -3679,7 +4283,6 @@ select {
   background: linear-gradient(-28deg, transparent 18%, #ffffff00 30%, #ffffffbf 36%, #ffffff00 42%, transparent 54%);
   mix-blend-mode: screen;
 }
-.tb-rev[data-set="flash"] .tb-rev__mark { font-style: italic; transform: skewX(-8deg); }
 
 /* Time Wizards: deep teal, the mark trailed by cyan echoes */
 .tb-rev[data-set="wizards"] {
@@ -3688,7 +4291,6 @@ select {
   --rev-rule: #7fe7ff44;
   --rev-ink: #9fdde6;
 }
-.tb-rev[data-set="wizards"] .tb-rev__mark { text-shadow: 3cqw 0 0 #7fe7ff66, 6cqw 0 0.4cqw #7fe7ff2e; }
 
 /* Founding Father: the dark stage with flashes in the corners, the mark in cream Bodoni, the
    team-colour podium along the foot */
@@ -3710,26 +4312,21 @@ select {
   background: linear-gradient(180deg, var(--t1), color-mix(in oklab, var(--t1) 55%, #000));
   border-top: 0.6cqw solid var(--t2);
 }
-.tb-rev[data-set="founders"] .tb-rev__mark {
-  font-family: var(--font-engrave), serif;
-  font-style: italic;
-  font-weight: 700;
-  letter-spacing: 0;
-}
 
-/* The Dream Team: navy, the stripes along the foot */
+/* The Dream Team: the night sky turned over, stars and the faint constellation line */
 .tb-rev[data-set="dreamteam"] {
-  --rev-bg: #0f1f45;
+  --rev-bg: #0a1433;
+  --rev-mark: #cfe0ff;
   --rev-rule: #ffffff40;
 }
 .tb-rev[data-set="dreamteam"] .tb-rev__deco {
-  background: repeating-linear-gradient(180deg, #b3132b 0 2.2cqw, #f4f4f4 2.2cqw 4.4cqw) 0 100% / 100% 13cqw no-repeat;
-}
-.tb-rev[data-set="dreamteam"] .tb-rev__foot {
-  bottom: 15cqw;
+  background:
+    radial-gradient(circle, #fff 0 0.18cqw, transparent 0.3cqw) 3cqw 2cqw / 9cqw 7cqw,
+    radial-gradient(circle, #cfe0ff 0 0.12cqw, transparent 0.24cqw) 7cqw 5cqw / 13cqw 11cqw;
+  opacity: 0.55;
 }
 
-/* Lunar New Year: the red envelope's back, gold coin lattice and the inset gold rule */
+/* Lunar New Year: the red envelope turned over, gold coin lattice and the inset gold rule */
 .tb-rev[data-set="lunar"] {
   --rev-bg: #b3121b;
   --rev-ink: #f6d27a;
@@ -3817,20 +4414,16 @@ select {
 /* Spark Plug: electric blue, the yellow mark glowing */
 .tb-rev[data-set="sparkplug"] { --rev-bg: #0a2a9c; --rev-mark: #ffd400; --rev-rule: #ffd40055; }
 .tb-rev[data-set="sparkplug"] .tb-rev__deco { background: radial-gradient(90% 60% at 50% 40%, #1f5bff, transparent 70%); }
-.tb-rev[data-set="sparkplug"] .tb-rev__mark { text-shadow: 0 0 2cqw #ffd40099; }
 /* Supervillains: black, hellfire glow from below, the mark in red */
 .tb-rev[data-set="villains"] { --rev-bg: #090304; --rev-mark: #ff2e22; --rev-rule: #ff3b2a40; }
 .tb-rev[data-set="villains"] .tb-rev__deco { background: radial-gradient(80% 45% at 50% 100%, #8a0f0f, transparent 70%); }
-.tb-rev[data-set="villains"] .tb-rev__mark { text-shadow: 0 0 2cqw #ff1a1a99; }
 /* The Circus: the tent stripes, the mark in marquee yellow */
 .tb-rev[data-set="circus"] { --rev-bg: #e3242b; --rev-ink: #1b1440; --rev-mark: #ffd84a; --rev-medal: #fff; --rev-rule: #1b144040; }
 .tb-rev[data-set="circus"] .tb-rev__deco { background: repeating-linear-gradient(90deg, #e3242b 0 7cqw, #fff3d6 7cqw 14cqw); }
-.tb-rev[data-set="circus"] .tb-rev__mark { text-shadow: 0.6cqw 0.6cqw 0 #1b1440; }
 
 /* Career Montage back: the career as stripes, both colours of every team in order, with a dark band
    across the middle (both set inline by CardReverse) */
 .tb-rev[data-set="montage"] { --rev-bg: #000; --rev-mark: #fff; --rev-rule: #ffffff59; }
-.tb-rev[data-set="montage"] .tb-rev__mark { text-shadow: 0 0.4cqw 1.2cqw #000; }
 .tb-rev[data-set="montage"] .tb-rev__foot { padding: 1cqw 2cqw 0; background: #000000b3; border-radius: 0.6cqw; }
 
 /* Team Culture back: the same zine collage as the art. Solid team-colour paper under a coarse
@@ -3880,8 +4473,8 @@ select {
   box-shadow: 0 0.8cqw 1.4cqw #0007;
   clip-path: polygon(0 4%, 8% 0, 17% 5%, 29% 1%, 41% 6%, 55% 0, 68% 5%, 80% 1%, 92% 6%, 100% 2%, 98% 96%, 86% 100%, 73% 95%, 60% 100%, 46% 94%, 33% 99%, 20% 95%, 8% 100%, 1% 95%);
 }
-.tb-rev__zine i:nth-child(2) { top: 6cqw; left: -3cqw; width: 46cqw; height: 34cqw; transform: rotate(-8deg); }
-.tb-rev__zine i:nth-child(3) { top: 44cqw; right: -4cqw; width: 40cqw; height: 28cqw; transform: rotate(6deg); }
+.tb-rev__zine i:nth-child(2) { top: 60cqw; left: -6cqw; width: 34cqw; height: 26cqw; transform: rotate(-8deg); }
+.tb-rev__zine i:nth-child(3) { top: 74cqw; right: -6cqw; width: 30cqw; height: 22cqw; transform: rotate(7deg); }
 /* tape: translucent strips holding the scraps down */
 .tb-rev__zine i:nth-child(4),
 .tb-rev__zine i:nth-child(5) {
@@ -3891,16 +4484,13 @@ select {
   background: #f6efdcb3;
   box-shadow: 0 0.2cqw 0.4cqw #0003;
 }
-.tb-rev__zine i:nth-child(4) { top: 4cqw; left: 28cqw; transform: rotate(14deg); }
-.tb-rev__zine i:nth-child(5) { top: 42cqw; right: 22cqw; transform: rotate(-18deg); }
+.tb-rev__zine i:nth-child(4) { top: 2.6cqw; left: 40cqw; transform: rotate(-4deg); }
+.tb-rev__zine i:nth-child(5) { top: 72cqw; right: 20cqw; transform: rotate(-14deg); }
 /* the mark: a cut-out paper label stuck on */
-.tb-rev[data-set="teamculture"] .tb-rev__mark {
-  padding: 1.6cqw 4cqw 2.4cqw;
-  background: #f3ecdc;
-  font-style: italic;
-  box-shadow: 0.8cqw 0.8cqw 0 #111;
-  transform: rotate(-4deg);
-}
+/* the header and the overall each on a cut-out paper label, taped down */
+.tb-rev[data-set="teamculture"] .tb-rev__head { padding: 1.6cqw 2cqw; background: #f3ecdc; transform: rotate(-1.2deg); box-shadow: 0.6cqw 0.6cqw 0 #111; }
+.tb-rev[data-set="teamculture"] .tb-rev__rating { justify-self: center; align-self: center; flex: none; margin: auto; padding: 1.4cqw 5cqw 1.8cqw; background: #f3ecdc; transform: rotate(2deg); box-shadow: 0.6cqw 0.6cqw 0 #111; }
+.tb-rev[data-set="teamculture"] .tb-rev__rating b { filter: none; }
 .tb-rev[data-set="teamculture"] .tb-rev__foot { padding: 1cqw 2cqw 0.6cqw; background: #f3ecdc; color: #111; border-top: none; box-shadow: 0.5cqw 0.5cqw 0 #111; }
 
 /* Crownless Emperors: purple velvet, gold damask, the mark in gold */
@@ -3920,7 +4510,6 @@ select {
     radial-gradient(40% 30% at 30% 80%, #f0c04840, transparent 70%),
     radial-gradient(40% 30% at 75% 75%, #f4efe033, transparent 70%);
 }
-.tb-rev[data-set="horsemen"] .tb-rev__mark { text-shadow: 0 0 2.4cqw #ffffff66; }
 
 /* ── face-down: the Gate 7 card back inside the parallel border ── */
 .is-facedown .tb-card__frame {
@@ -3977,8 +4566,9 @@ select {
   border-radius: 4.5cqw;
   pointer-events: none;
 }
+/* the sweeps travel off the card and rest there (no-repeat: a repeating tile leaves a band on the art) */
 .tb-card[data-finish="foil"] .tb-card__shine {
-  background: linear-gradient(115deg, transparent 32%, #ffffff40 45%, #ffffff10 52%, transparent 64%);
+  background: linear-gradient(115deg, transparent 32%, #ffffff40 45%, #ffffff10 52%, transparent 64%) no-repeat;
   background-size: 260% 100%;
   animation: tb-sheen 3.8s ease-in-out infinite;
   mix-blend-mode: screen;
@@ -3999,7 +4589,7 @@ select {
   animation: tb-hue 6s linear infinite;
 }
 .tb-card[data-finish="gold"] .tb-card__shine {
-  background: linear-gradient(115deg, transparent 36%, #fff3b066 48%, transparent 60%);
+  background: linear-gradient(115deg, transparent 36%, #fff3b066 48%, transparent 60%) no-repeat;
   background-size: 260% 100%;
   animation: tb-sheen 4.5s ease-in-out infinite;
   mix-blend-mode: screen;

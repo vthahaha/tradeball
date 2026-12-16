@@ -19,5 +19,3 @@ export function nameSize(name: string, scale = 1) {
   const n = Math.max(name.length / 1.75, longest);
   return (n <= 7 ? 10.5 : n <= 9 ? 9 : n <= 11 ? 7.8 : n <= 13 ? 6.8 : n <= 16 ? 5.8 : 5) * scale;
 }
-
-export const fmtStat = (singleGame: boolean, v: number) => (singleGame && Number.isInteger(v) ? String(v) : v.toFixed(1));

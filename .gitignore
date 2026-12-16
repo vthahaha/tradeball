@@ -61,3 +61,6 @@ next-env.d.ts
 /scripts/lol/data/
 /scripts/champions/data/
 /scripts/nba/selection.json
+
+# taste-skill checker output and its Chrome profiles
+.taste-skill/

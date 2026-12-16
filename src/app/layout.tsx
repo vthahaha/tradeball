@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Anybody, Archivo, Bodoni_Moda, Mr_Dafoe } from "next/font/google";
+import { Anybody, Archivo, Barlow_Condensed, Barlow_Semi_Condensed, Big_Shoulders, Bodoni_Moda, Bungee, Kaushan_Script, Mr_Dafoe, Permanent_Marker, Yuji_Boku } from "next/font/google";
 import { Nav } from "@/components/Nav";
 import { getCurrentUser } from "@/lib/session";
 import { pendingIncomingCount } from "@/lib/trades";
@@ -9,10 +9,33 @@ import "./globals.css";
 // Both are variable on width, so condensed labels are the same family at a narrower stretch.
 const display = Anybody({ variable: "--font-display", subsets: ["latin", "latin-ext"], axes: ["wdth"] });
 const body = Archivo({ variable: "--font-body", subsets: ["latin", "latin-ext"], axes: ["wdth"] });
-// Marker-style signature, for the autograph on Hard Goodbyes cards.
+// Marker-style script, for the name on Thanksgiving cards.
 const sign = Mr_Dafoe({ variable: "--font-sign", subsets: ["latin", "latin-ext"], weight: "400" });
 // Engraved-plate numerals, for the Finals year on Best of the Best cards.
 const engrave = Bodoni_Moda({ variable: "--font-engrave", subsets: ["latin"], style: "italic", weight: "700" });
+
+// Card print (cards only; the app shell keeps the ticket faces above): a slanted condensed grotesk
+// for names and set marks, as stamped on sports cards; a semi-condensed for the small print and
+// card backs; varsity block numerals for ratings and card numbers, as on a jersey.
+const cardName = Barlow_Condensed({
+  variable: "--font-card-name",
+  subsets: ["latin", "latin-ext"],
+  weight: ["600", "700", "800", "900"],
+  style: ["normal", "italic"],
+});
+const cardSmall = Barlow_Semi_Condensed({ variable: "--font-card-small", subsets: ["latin", "latin-ext"], weight: ["500", "600", "700"] });
+// ratings and card numbers: a tall, heavy athletic numeral, like the big rating on a player card.
+// Only the 800 cut is loaded, so every rule that asks for a lighter weight still gets it.
+const cardNum = Big_Shoulders({ variable: "--font-card-num", subsets: ["latin"], weight: "800" });
+// Golden Boy: a fast brush script for the wordmark, sprayed in gold like a breakout headline, and a
+// street-sign block for the U-22 badge. Cards only, latin only: each is used on one set.
+const gbScript = Kaushan_Script({ variable: "--font-gb-script", subsets: ["latin"], weight: "400" });
+const gbBlock = Bungee({ variable: "--font-gb-block", subsets: ["latin"], weight: "400" });
+// Cult Classic: a thick felt-tip marker, for the name a fan wrote on their sign.
+const ccMarker = Permanent_Marker({ variable: "--font-cc-marker", subsets: ["latin"], weight: "400" });
+// Lunar New Year: a Japanese brush face, for the year's animal in calligraphy and the wordmark.
+// Not preloaded: the browser fetches only the slices holding the characters the cards use.
+const lnyBrush = Yuji_Boku({ variable: "--font-lny-brush", subsets: ["latin"], weight: "400", preload: false });
 
 export const metadata: Metadata = {
   title: "Gate 7",
@@ -23,7 +46,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const user = await getCurrentUser();
   const pendingTrades = user ? await pendingIncomingCount(user.id) : 0;
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} ${sign.variable} ${engrave.variable} h-full antialiased`}>
+    <html lang="en" className={`${display.variable} ${body.variable} ${sign.variable} ${engrave.variable} ${cardName.variable} ${cardSmall.variable} ${cardNum.variable} ${gbScript.variable} ${gbBlock.variable} ${ccMarker.variable} ${lnyBrush.variable} h-full antialiased`}>
       <head>
         {/* Only the twelve zodiac characters on Lunar New Year seals (text= subsets the font) */}
         {/* eslint-disable-next-line @next/next/no-page-custom-font -- root layout: loads on every page */}

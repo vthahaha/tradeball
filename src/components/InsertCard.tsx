@@ -3,17 +3,15 @@
 // One layout per insert set. Each set is one print or photo technique plus its name set
 // as type; there are no drawn scenes. The photo (splash art) leads every card. The small
 // print is what real cards carry: card number out of the set, the set lockup, a stat line.
-import { useId } from "react";
 import {
   INSERT_POOLS,
-  SET_NAME,
   teamCode,
   type CardView,
   type Finish,
   teamColors,
 } from "@/lib/catalog";
 import { luminance } from "@/lib/color";
-import { fmtStat, initials, lastName, nameSize } from "./cardText";
+import { initials, lastName, nameSize } from "./cardText";
 import { Flag, flagStripes, NATIONS } from "./flags";
 
 export interface InsertFrontProps {
@@ -76,22 +74,6 @@ function CardNo({ card }: { card: CardView }) {
   );
 }
 
-/** A season line from the card's stats, e.g. 28.7 PTS · 6.9 REB · 5.1 AST. */
-function Stats({ card, keys }: { card: CardView; keys: string[] }) {
-  if (!card.stats) return null;
-  const parts = keys.filter((k) => card.stats![k] != null);
-  if (!parts.length) return null;
-  return (
-    <span className="tb-ins__stats">
-      {parts.map((k) => (
-        <span key={k}>
-          <b>{fmtStat(false, card.stats![k])}</b> {k}
-        </span>
-      ))}
-    </span>
-  );
-}
-
 /** The photo window: chosen splash art, or the initials until there is some. */
 function Photo({
   card,
@@ -124,14 +106,6 @@ function Photo({
   );
 }
 
-/** A title-run stat as printed: whole numbers as they are, rates to three places (.373), the rest to one. */
-function champStat(k: string, v: number) {
-  if (Number.isInteger(v)) return String(v);
-  if (k === "AVG" || k === "SV%") return v.toFixed(3).replace(/^0/, "");
-  if (k === "GAA" || k === "ERA") return v.toFixed(2);
-  return v.toFixed(1);
-}
-
 /** 1 -> 1st, 3 -> 3rd, 11 -> 11th */
 function ordinal(n: string) {
   const v = Number(n);
@@ -161,20 +135,37 @@ function Rating({
   );
 }
 
-/** Four small corner marks around a photo window (album mounts, keystones, foil brackets). */
-function Corners({
-  kind,
-}: {
-  kind: "mount" | "keystone" | "bracket" | "crop";
-}) {
-  return (
-    <div className={`tb-ins__corners is-${kind}`} aria-hidden>
-      <i />
-      <i />
-      <i />
-      <i />
-    </div>
-  );
+/** The Generational line split into numbers and units: "56 · 16 · 15" with stats PTS, REB, AST
+ *  gives 56 PTS, 16 REB, 15 AST; "83 PTS" keeps its own unit. At most three, the line's own order. */
+function genLine(card: CardView): { v: string; u: string }[] {
+  const keys = Object.keys(card.stats ?? {});
+  return (card.title ?? "")
+    .split("·")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .slice(0, 3)
+    .map((part, i) => {
+      const m = part.match(/^([\d.]+)\s*(.*)$/);
+      if (!m) return { v: part, u: "" };
+      return { v: m[1], u: m[2] || keys[i] || "" };
+    });
+}
+
+/** A ticket barcode, run down the stub: bars of one to three units, worked out from the card's id
+ *  so every ticket prints its own and the server and the browser agree. */
+function barcode(id: string) {
+  let h = 2166136261;
+  for (const ch of id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  const stops: string[] = [];
+  let at = 0;
+  for (let i = 0; at < 96; i++) {
+    h = Math.imul(h ^ (h >>> 13), 1274126177);
+    const w = 1 + ((h >>> 3) & 3) * 1.1;
+    const c = i % 2 ? "transparent" : "currentColor";
+    stops.push(`${c} ${at.toFixed(1)}% ${(at + w).toFixed(1)}%`);
+    at += w;
+  }
+  return `linear-gradient(180deg, ${stops.join(", ")}, transparent 0)`;
 }
 
 /** The zodiac animal's character, for the Lunar New Year seal (traditional forms). */
@@ -206,8 +197,9 @@ function petals(cx: number, cy: number, d: number, r: number, fill: string) {
   return [0, 1, 2, 3, 4, 5].map((k) => (
     <circle
       key={k}
-      cx={cx + d * Math.cos((k * Math.PI) / 3)}
-      cy={cy + d * Math.sin((k * Math.PI) / 3)}
+      // rounded: server and browser trig differ in the last digits, which breaks hydration
+      cx={+(cx + d * Math.cos((k * Math.PI) / 3)).toFixed(3)}
+      cy={+(cy + d * Math.sin((k * Math.PI) / 3)).toFixed(3)}
       r={r}
       fill={fill}
     />
@@ -259,11 +251,11 @@ function SugarSkull({ hue }: { hue: number }) {
   );
 }
 
-/** The three skill sets: their name and the stat each one leads with. */
-const SKILL: Record<string, { label: string; key: string }> = {
-  snipers: { label: "Snipers", key: "3P%" },
-  dimers: { label: "Dimers", key: "AST" },
-  snatchers: { label: "Snatchers", key: "REB" },
+/** The three skill sets and their names. */
+const SKILL: Record<string, { label: string }> = {
+  snipers: { label: "Snipers" },
+  dimers: { label: "Dimers" },
+  snatchers: { label: "Snatchers" },
 };
 
 /** The court diagram for a skill set, in thin white line: the three-point arc with a shot dropping
@@ -396,12 +388,24 @@ function SparkCircuit() {
 }
 const BOLT = "M13 2L4 14h7l-2 8 9-12h-7z";
 
+/** The Dream Team: the twelve stars of the roster, a ring in a 100 x 100 box (star 1 at the top,
+ *  then clockwise). Card DTn lights star n. */
+const DT_SKY: [number, number][] = Array.from({ length: 12 }, (_, i) => {
+  const a = ((i * 30 - 90) * Math.PI) / 180;
+  return [Math.round((50 + 40 * Math.cos(a)) * 10) / 10, Math.round((50 + 40 * Math.sin(a)) * 10) / 10];
+});
+
+/** Cult Classic: how far each fan's sign leans, how the cut-out letters sit, and the cheer above the
+ *  name. All picked by card number, so a card always looks the same. */
+const CC_TILT = [-3, 2.2, -1.4, 3, -2.4, 1.2];
+const CC_CUT = [-6, 4, -2, 7, -4, 2, 5, -7, 3];
+const CC_CHEER = ["We love", "Long live", "All hail", "Never forget", "Bow down to"];
+
 /** The Circus: one silly sticker per card. */
 const STICKERS = ["HONK!", "OOPS", "BOING", "WHEEE", "TA-DA!", "HUH?", "SPLAT", "OKAY?", "WOW", "LOL"];
 
 export function InsertFront(props: InsertFrontProps) {
   const { card } = props;
-  const wallId = useId().replace(/:/g, "");
   const p = card.players[0];
   const name = p.name;
   const serial = <Serial {...props} />;
@@ -446,138 +450,135 @@ export function InsertFront(props: InsertFrontProps) {
               <b>{card.team}</b>
               {serial}
             </div>
-            <div className="tb-ins__fine">
-              <Stats card={card} keys={["PTS", "REB", "AST"]} />
-              {no}
-            </div>
+            <div className="tb-ins__fine">{no}</div>
           </div>
         </div>
       );
     }
 
-    // Hard Goodbyes: a farewell autograph card. The full-colour photo on warm cream stock,
-    // the name signed in blue ink on a white sticker panel, a thank-you line above it.
-    case "goodbyes":
+    // Hard Goodbyes: a ticket to the player's last game. The action photo runs the length of the
+    // ticket with the set's name over it in big type (outlined HARD, foil GOODBYES), a holographic
+    // security strip by the perforation that shifts with the tilt, a small paper nameplate at the
+    // foot, and the tear-off stub in the team colour: rating, section (team code), row (position),
+    // seat (serial, else GA), barcode. Nothing on it is tied to one sport. kicker, when a card has
+    // one, replaces the season line as the last game ("Apr 12, 2026 vs DEN").
+    case "goodbyes": {
+      const code = teamCode(card.team, card.sport) || card.team.slice(0, 3).toUpperCase();
+      const seat = props.serialNo && props.supply ? String(props.serialNo) : "GA";
       return (
         <div className="tb-ins tb-ins--goodbyes">
           {photo()}
-          <Rating ovr={card.ovr} pos={p.pos} />
-          <div className="tb-ins__thanks">Hard Goodbyes · Thank you</div>
-          <div className="tb-ins__auto">
-            <div
-              className="tb-ins__sig"
-              style={{ fontSize: `${nameSize(name, 1.35)}cqw` }}
-            >
+          <i className="tb-ins__tkholo" aria-hidden />
+          <div className="tb-ins__tkmark">
+            <small>{card.kicker ? `Last game · ${card.kicker}` : `The farewell season · ${SEASON}`}</small>
+            <span>Hard</span>
+            <b>Goodbyes</b>
+          </div>
+          <div className="tb-ins__tkplate">
+            <div className="tb-ins__name" style={{ fontSize: `${nameSize(name, 0.62)}cqw` }}>
               {name}
             </div>
-          </div>
-          <div className="tb-ins__foot">
             <div className="tb-ins__fine">
-              <span>{card.meta ?? "Retired"}</span>
+              <span>{card.team}</span>
               {serial}
               {no}
             </div>
           </div>
+          <div className="tb-ins__tkstub">
+            <Rating ovr={card.ovr} pos={p.pos} />
+            <dl className="tb-ins__tkseat">
+              <div>
+                <dt>Sec</dt>
+                <dd>{code}</dd>
+              </div>
+              <div>
+                <dt>Row</dt>
+                <dd>{p.pos}</dd>
+              </div>
+              <div>
+                <dt>Seat</dt>
+                <dd>{seat}</dd>
+              </div>
+            </dl>
+            <span className="tb-ins__tkvert" aria-hidden>
+              Admit one
+            </span>
+            <i className="tb-ins__tkbar" style={{ background: barcode(card.designId) }} aria-hidden />
+          </div>
         </div>
       );
+    }
 
-    // Golden Boy: two inks, black and gold; the photo as a gold duotone in foil brackets
+    // Golden Boy: the breakout season of a player 22 or under. The cut-out player under a gold
+    // spotlight in a dark arena of the team's colour, a fine gold foil frame that catches the tilt,
+    // a small gold seal for the rating, a U-22 tag, the set's name in a gold brush script across
+    // the foot, and a black nameplate under it.
     case "goldenboy":
       return (
         <div className="tb-ins tb-ins--goldenboy">
-          <div className="tb-ins__engrave" aria-hidden />
           {photo()}
-          <Corners kind="bracket" />
-          <div className="tb-ins__set">
-            Golden Boy
-            <span>
-              {SET_NAME} · {SEASON} breakout
-            </span>
+          <i className="tb-ins__gbframe" aria-hidden />
+          <div className="tb-ins__gbu22" aria-label="Under 22">
+            U-22
           </div>
-          <div className="tb-ins__u23" aria-label="Under 23">
-            U-23
+          <div className="tb-ins__gbseal">
+            <Rating ovr={card.ovr} pos={p.pos} />
           </div>
-          <Rating ovr={card.ovr} pos={p.pos} />
-          <div className="tb-ins__foot">
-            <div
-              className="tb-ins__name"
-              style={{ fontSize: `${nameSize(name, 0.78)}cqw` }}
-            >
+          <div className="tb-ins__gbmark">
+            <small>Breakout · {SEASON}</small>
+            <b>Golden Boy</b>
+          </div>
+          <div className="tb-ins__gbplate">
+            <div className="tb-ins__name" style={{ fontSize: `${nameSize(name, 0.62)}cqw` }}>
               {name}
             </div>
-            <div className="tb-ins__line">
-              <span>{card.team}</span>
-              {p.nation && <span>{p.nation}</span>}
-              {serial}
-            </div>
             <div className="tb-ins__fine">
-              <Stats card={card} keys={["PTS", "REB", "AST"]} />
+              <span>{card.team}</span>
+              {serial}
               {no}
             </div>
           </div>
         </div>
       );
 
-    // Generational: the full photo, no numbers on the front. A gold commemorative seal reads
-    // "One for the lifetime"; the box score lives on the back.
-    case "generational":
+    // Generational: a stat line nobody forgets, from last season. The full photo, GENERATIONAL in
+    // holo foil across the top, and the line itself as the hero: each number huge in iridescent
+    // foil over its unit, like a box score lit up. The game it came from sits under it, then a small
+    // nameplate. Mythic, so the foil is the rainbow one and it runs with the tilt.
+    case "generational": {
+      const line = genLine(card);
       return (
         <div className="tb-ins tb-ins--generational">
           {photo()}
           <div className="tb-ins__fade" aria-hidden />
-          <div className="tb-ins__set">Generational</div>
+          <div className="tb-ins__gemark">Generational</div>
           <Rating ovr={card.ovr} pos={p.pos} />
-          <svg
-            className="tb-ins__seal"
-            viewBox="0 0 40 40"
-            aria-label="One for the lifetime"
-            role="img"
-          >
-            <defs>
-              <path
-                id={`${wallId}-ring`}
-                d="M20 20 m-14.6 0 a14.6 14.6 0 1 1 29.2 0 a14.6 14.6 0 1 1 -29.2 0"
-              />
-            </defs>
-            <circle cx="20" cy="20" r="19.4" className="tb-ins__seal-rim" />
-            <circle cx="20" cy="20" r="18.2" className="tb-ins__seal-face" />
-            <circle cx="20" cy="20" r="11.2" className="tb-ins__seal-core" />
-            <text
-              className="tb-ins__seal-text"
-              textLength="88"
-              lengthAdjust="spacing"
-            >
-              <textPath href={`#${wallId}-ring`}>
-                ONE FOR THE LIFETIME ·
-              </textPath>
-            </text>
-            <text
-              x="20"
-              y="22.4"
-              textAnchor="middle"
-              className="tb-ins__seal-mark"
-            >
-              G7
-            </text>
-          </svg>
           <div className="tb-ins__foot">
-            <div
-              className="tb-ins__name"
-              style={{ fontSize: `${nameSize(name, 0.74)}cqw` }}
-            >
-              {name}
+            <div className={`tb-ins__geline is-${line.length}`} aria-label={card.title ?? undefined}>
+              {line.map((x, i) => (
+                <span key={i}>
+                  <b>{x.v}</b>
+                  {x.u && <small>{x.u}</small>}
+                </span>
+              ))}
             </div>
             {card.kicker && <div className="tb-ins__moment">{card.kicker}</div>}
-            <div className="tb-ins__fine">
-              <span>
-                {card.team} · {SEASON}
-              </span>
-              {serial}
-              {no}
+            <div className="tb-ins__geplate">
+              <div className="tb-ins__name" style={{ fontSize: `${nameSize(name, 0.6)}cqw` }}>
+                {name}
+              </div>
+              <div className="tb-ins__fine">
+                <span>
+                  {card.team} · {SEASON}
+                </span>
+                {serial}
+                {no}
+              </div>
             </div>
           </div>
         </div>
       );
+    }
 
     // Ultimate Stardom: the back-of-jersey photo full bleed (the jersey is the nameplate),
     // a thick holo foil frame that shifts with the tilt, quiet type in a soft fade
@@ -674,37 +675,46 @@ export function InsertFront(props: InsertFrontProps) {
         </div>
       );
 
-    // Cult Classic: yellowed vintage stock, the photo window printed a little off-centre
-    case "cult":
+    // Cult Classic: the fans made them cult heroes, so the card is a fan's homemade sign held up
+    // in the crowd over the full photo. Cardboard taped at the corners, CULT CLASSIC in cut-out
+    // paper letters, a cheer and the name in thick marker with a team-colour shadow and a scribbled
+    // underline. Every sign leans its own way and cheers its own line.
+    case "cult": {
+      const n = Number(card.designId.match(/\d+$/)?.[0] ?? 0);
       return (
         <div className="tb-ins tb-ins--cult">
-          {photo(<div className="tb-ins__rosette" aria-hidden />)}
-          <div className="tb-ins__cardno" aria-hidden>
-            {card.designId.replace(/^CC/, "")}
-          </div>
-          <div className="tb-ins__foot">
-            <div className="tb-ins__stripe" aria-hidden />
-            <div className="tb-ins__cultmark">Cult Classic</div>
-            <div
-              className="tb-ins__name"
-              style={{ fontSize: `${nameSize(name, 0.7)}cqw` }}
-            >
+          {photo()}
+          <Rating ovr={card.ovr} pos={p.pos} />
+          <div className="tb-ins__ccsign" style={{ rotate: `${CC_TILT[n % CC_TILT.length]}deg` }}>
+            <div className="tb-ins__cccut" aria-label="Cult Classic">
+              {[..."CULT CLASSIC"].map((ch, i) =>
+                ch === " " ? (
+                  <i key={i} className="is-gap" />
+                ) : (
+                  <i key={i} style={{ rotate: `${CC_CUT[(i + n) % CC_CUT.length]}deg` }} data-k={(i + n) % 4}>
+                    {ch}
+                  </i>
+                ),
+              )}
+            </div>
+            <div className="tb-ins__cccheer">{CC_CHEER[n % CC_CHEER.length]}</div>
+            <div className="tb-ins__ccname" style={{ fontSize: `${nameSize(name, 1)}cqw` }}>
               {name}
             </div>
-            <div className="tb-ins__line">
-              <span>{card.team}</span>
+            <svg className="tb-ins__ccline" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden>
+              <path d="M2 5C20 2 34 7 52 4S84 2 98 5" />
+            </svg>
+            <div className="tb-ins__fine">
               <span>
-                {p.pos} · {card.ovr}
+                {card.team} · {p.pos}
               </span>
               {serial}
-            </div>
-            <div className="tb-ins__fine">
-              <span>{card.note ?? "Franchise cult hero"}</span>
               {no}
             </div>
           </div>
         </div>
       );
+    }
 
     // Best of the Best: a big notch-cornered photo (the trophies carry the gold), the rating on
     // the photo, a plate with a team-colour stripe, the name, the Finals line and the year
@@ -901,32 +911,33 @@ export function InsertFront(props: InsertFrontProps) {
         </div>
       );
 
-    // The Dream Team: navy, a row of stars, Barcelona 1992, red and white stripes at the foot
-    case "dreamteam":
+    // The Dream Team: Twelve Stars. A night sky over the full photo with the twelve-man roster as a
+    // ring of twelve stars beside the wordmark; only this player's star is lit, in prism foil, so the
+    // full set lights the whole sky. DREAM TEAM in tilted '90s chrome, Barcelona '92 in gold.
+    case "dreamteam": {
+      const n = Number(card.designId.match(/\d+$/)?.[0] ?? 1);
+      const lit = DT_SKY[(n - 1) % DT_SKY.length];
       return (
         <div className="tb-ins tb-ins--dreamteam">
-          <div className="tb-ins__head">
-            <svg className="tb-ins__stars" viewBox="0 0 60 10" aria-hidden>
-              {[5, 17.5, 30, 42.5, 55].map((x) => (
-                <path
-                  key={x}
-                  d={`M${x} 0.6 L${x + 1.2} 3.6 L${x + 4.3} 3.7 L${x + 1.9} 5.6 L${x + 2.7} 8.7 L${x} 6.9 L${x - 2.7} 8.7 L${x - 1.9} 5.6 L${x - 4.3} 3.7 L${x - 1.2} 3.6 Z`}
-                />
-              ))}
-            </svg>
-            <div className="tb-ins__dtname">The Dream Team</div>
-            <div className="tb-ins__dtplace">{card.kicker}</div>
-          </div>
           {photo()}
-          <div className="tb-ins__stripes" aria-hidden />
-          <div className="tb-ins__dtplate">
-            <div
-              className="tb-ins__name"
-              style={{ fontSize: `${nameSize(name, 0.7)}cqw` }}
-            >
+          <div className="tb-ins__dtsky" aria-hidden>
+            <svg viewBox="0 0 100 100">
+              <circle className="is-orbit" cx={50} cy={50} r={40} />
+              {DT_SKY.map(([x, y], i) => (i === n - 1 ? null : <circle key={i} cx={x} cy={y} r={2.6} />))}
+            </svg>
+            <i className="tb-ins__dtstar" style={{ left: `${lit[0]}%`, top: `${lit[1]}%` }} />
+          </div>
+          <Rating ovr={card.ovr} pos={p.pos} />
+          <div className="tb-ins__foot">
+            <div className="tb-ins__dtmark" aria-label="The Dream Team">
+              <small>The</small>
+              <b>Dream</b>
+              <b>Team</b>
+            </div>
+            <div className="tb-ins__dtplace">{card.kicker}</div>
+            <div className="tb-ins__name" style={{ fontSize: `${nameSize(name, 0.62)}cqw` }}>
               {name}
             </div>
-            <b>{card.ovr}</b>
             <div className="tb-ins__fine">
               <span>
                 {card.team} · {p.pos}
@@ -937,31 +948,31 @@ export function InsertFront(props: InsertFrontProps) {
           </div>
         </div>
       );
+    }
 
-    // Lunar New Year: a red envelope. Lacquer-red stock under a gold lattice of interlocking
-    // coins, the photo in a moon-gate arch, the year's animal as a gold seal stamped on its foot
+    // Lunar New Year: the full photo over a red envelope. The year's animal in huge gold brush
+    // calligraphy down the right side, the photo fading into lacquer red at the foot with a gold
+    // coin lattice, LUNAR NEW YEAR in gold foil, and the rating in a red seal stamped in the corner.
+    // All the gold turns with the tilt.
     case "lunar": {
       const animal = card.kicker ?? "";
       const glyph = ZODIAC[animal];
       return (
         <div className="tb-ins tb-ins--lunar">
-          <div className="tb-ins__lattice" aria-hidden />
           {photo()}
-          <div className="tb-ins__set">
-            Lunar New Year
-            {animal && <span>Year of the {animal}</span>}
-          </div>
-          <Rating ovr={card.ovr} pos={p.pos} />
           {glyph && (
-            <div className="tb-ins__zseal" aria-hidden>
-              <span>{glyph}</span>
+            <div className="tb-ins__lnyglyph" aria-hidden>
+              {glyph}
             </div>
           )}
+          <div className="tb-ins__lnyseal" aria-hidden>
+            <b>{card.ovr}</b>
+            <small>{p.pos}</small>
+          </div>
           <div className="tb-ins__foot">
-            <div
-              className="tb-ins__name"
-              style={{ fontSize: `${nameSize(name, 0.8)}cqw` }}
-            >
+            <div className="tb-ins__lnymark">Lunar New Year</div>
+            {animal && <div className="tb-ins__lnyyear">Year of the {animal}</div>}
+            <div className="tb-ins__name" style={{ fontSize: `${nameSize(name, 0.6)}cqw` }}>
               {name}
             </div>
             <div className="tb-ins__fine">
@@ -1158,13 +1169,11 @@ export function InsertFront(props: InsertFrontProps) {
     // Snipers, Dimers, Snatchers: the set's colour owns the card (blue, green, red), so the three read
     // apart at a glance whatever team the player is on. The set's name across the top as a heavy
     // slanted wordmark, the photo in a window framed in the set colour, and below it a solid panel
-    // of the colour with the skill's court diagram as a bold watermark, the name with a team chip,
-    // and the number the player is in the set for, huge.
+    // of the colour with the skill's court diagram as a bold watermark, and the name with a team chip.
     case "snipers":
     case "dimers":
     case "snatchers": {
       const skill = SKILL[card.type];
-      const v = card.stats?.[skill.key];
       return (
         <div className={`tb-ins tb-ins--trio is-${card.type}`}>
           <div className="tb-ins__trmark" aria-hidden>
@@ -1177,7 +1186,7 @@ export function InsertFront(props: InsertFrontProps) {
             <div className="tb-ins__trmain">
               <div
                 className="tb-ins__name"
-                style={{ fontSize: `${nameSize(name, 0.6)}cqw` }}
+                style={{ fontSize: `${nameSize(name, 0.74)}cqw` }}
               >
                 {name}
               </div>
@@ -1186,14 +1195,6 @@ export function InsertFront(props: InsertFrontProps) {
                 {skill.label}
               </div>
             </div>
-            {v != null && (
-              <div className="tb-ins__trstat">
-                <b>{skill.key === "3P%" ? `${v.toFixed(1)}%` : v.toFixed(1)}</b>
-                <small>
-                  {skill.key === "3P%" ? "From three" : skill.key === "AST" ? "Assists" : "Rebounds"} · {SEASON}
-                </small>
-              </div>
-            )}
             <div className="tb-ins__fine">
               <span>{p.pos}</span>
               {serial}
@@ -1466,18 +1467,7 @@ export function InsertFront(props: InsertFrontProps) {
               <span>{card.title}</span>
               {serial}
             </div>
-            <div className="tb-ins__fine">
-              {card.stats && (
-                <span className="tb-ins__stats">
-                  {Object.entries(card.stats).map(([k, v]) => (
-                    <span key={k}>
-                      <b>{champStat(k, v)}</b> {k}
-                    </span>
-                  ))}
-                </span>
-              )}
-              {no}
-            </div>
+            <div className="tb-ins__fine">{no}</div>
           </div>
         </div>
       );

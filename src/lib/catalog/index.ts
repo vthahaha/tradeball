@@ -413,11 +413,21 @@ const baseIdOf = (r: ChampionRow) =>
   })[r.sport];
 const basePlayers = new Map(PLAYERS.map((p) => [p.id, p]));
 const champClass = classById.get("champions")!;
+/** The cut-out a Champions card shows until it gets splash art: the player's base-card photo, else
+ *  ESPN's headshot by the row's ESPN id, else the UEFA squad photo the row carries. */
+const ESPN_LEAGUE: Partial<Record<Sport, EspnLeague>> = { football: "nfl", baseball: "mlb", hockey: "nhl" };
+function championPhoto(r: ChampionRow, base: Player | undefined) {
+  if (base?.photo) return base.photo;
+  if (base?.espnId) return headshotUrl(base.espnId);
+  if (r.espn) return r.sport === "basketball" ? headshotUrl(r.espn) : ESPN_LEAGUE[r.sport] ? espnHeadshot(ESPN_LEAGUE[r.sport]!, r.espn) : undefined;
+  return r.photo?.startsWith("http") ? r.photo : undefined;
+}
 const CHAMPION_PLAYERS: Player[] = CHAMPIONS.map((r) => {
   const base = basePlayers.get(baseIdOf(r));
   return {
     id: `champ-${r.id}`,
     espnId: "",
+    photo: championPhoto(r, base),
     sport: r.sport,
     name: r.name,
     team: TITLES[r.league].team,
